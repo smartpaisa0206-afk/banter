@@ -120,8 +120,10 @@ class SettingsActivity : AppCompatActivity() {
             val emailValue = email.text.toString().trim()
             val passwordValue = password.text.toString()
 
-            if (url.isBlank()) {
-                status.text = "Add server URL first. Example: https://banter-mu.vercel.app"
+            // Only the official server may receive the password/token.
+            // A user-editable URL would let a fake server steal both.
+            if (url != Prefs.DEF_BASE_URL) {
+                status.text = "Server must be ${Prefs.DEF_BASE_URL}"
                 return@setOnClickListener
             }
             if (emailValue.isBlank() || passwordValue.isBlank()) {
@@ -132,15 +134,14 @@ class SettingsActivity : AppCompatActivity() {
             prefs.edit().apply {
                 putString(Prefs.KEY_BASE_URL, url)
                 putString(Prefs.KEY_EMAIL, emailValue)
-                if (intentEt.text.toString().trim() == "icebreaker" && tone.text.toString().trim() == "formal") putString(Prefs.KEY_MODE, Prefs.MODE_PROFESSIONAL)
-                else putString(Prefs.KEY_MODE, Prefs.MODE_PERSONAL)
+                // Mode comes from the Personal/Professional buttons only.
                 remove(Prefs.KEY_PASSWORD)
-                putString(Prefs.KEY_RELATIONSHIP, relationship.text.toString().trim())
-                putString(Prefs.KEY_INTENT, intentEt.text.toString().trim())
-                putString(Prefs.KEY_TONE, tone.text.toString().trim())
+                putString(Prefs.KEY_RELATIONSHIP, relationship.text.toString().trim().ifBlank { Prefs.DEF_RELATIONSHIP })
+                putString(Prefs.KEY_INTENT, intentEt.text.toString().trim().ifBlank { Prefs.DEF_INTENT })
+                putString(Prefs.KEY_TONE, tone.text.toString().trim().ifBlank { Prefs.DEF_TONE })
                 putString(Prefs.KEY_LANGUAGE, language.text.toString().trim().ifBlank { Prefs.DEF_LANGUAGE })
                 putBoolean(Prefs.KEY_HURRY, hurry.isChecked)
-                remove(Prefs.KEY_TOKEN)
+                // Keep old token until new login succeeds.
                 apply()
             }
 

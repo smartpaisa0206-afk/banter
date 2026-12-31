@@ -11,3 +11,7 @@ env.download
 banter-src.zip
 banter-src.tar.gz
 android/
+tsconfig.tsbuildinfo
+local.properties
+*.apk
+private-downloads/

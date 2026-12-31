@@ -59,7 +59,16 @@ export function sessionTokenFromCookies(): string | undefined {
 // Resolve a user from a mobile bearer token (used by the native keyboard).
 export async function userFromMobileToken(token?: string) {
   if (!token) return null;
-  const mt = await db.query.mobileTokens.findFirst({ where: eq(mobileTokens.token, token) });
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  let mt = await db.query.mobileTokens.findFirst({ where: eq(mobileTokens.token, tokenHash) });
+  if (!mt) {
+    // Legacy rows stored the raw token. Accept once, then upgrade to hash.
+    const legacy = await db.query.mobileTokens.findFirst({ where: eq(mobileTokens.token, token) });
+    if (legacy && !legacy.revokedAt && legacy.expiresAt >= Date.now()) {
+      await db.update(mobileTokens).set({ token: tokenHash }).where(eq(mobileTokens.id, legacy.id)).catch(() => {});
+      mt = legacy;
+    }
+  }
   if (!mt || mt.revokedAt || mt.expiresAt < Date.now()) return null;
   await db.update(mobileTokens).set({ lastUsedAt: Date.now() }).where(eq(mobileTokens.id, mt.id)).catch(() => {});
   const u = await db.query.users.findFirst({ where: eq(users.id, mt.userId) });
@@ -73,7 +82,7 @@ export async function createMobileToken(userId: string, device?: string): Promis
   await db.insert(mobileTokens).values({
     id: crypto.randomUUID(),
     userId,
-    token,
+    token: crypto.createHash('sha256').update(token).digest('hex'),
     device: device || null,
     createdAt: Date.now(),
     expiresAt: Date.now() + SESSION_MAX_AGE * 1000,

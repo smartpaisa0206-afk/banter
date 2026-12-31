@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getCurrentUser } from '@/lib/auth';
 import { logSecurityEvent } from '@/lib/securityEvents';
@@ -15,7 +15,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL('/login', base));
   }
 
-  const apkPath = join(process.cwd(), 'public', 'banter-keyboard-beta.apk');
+  // APK must NOT live in public/ (anyone could fetch it without login).
+  // Set KEYBOARD_APK_PATH to a private file outside the web root, or place
+  // the APK in private-downloads/ on the server (gitignored, never committed).
+  const apkPath = process.env.KEYBOARD_APK_PATH || join(process.cwd(), 'private-downloads', 'banter-keyboard-beta.apk');
   if (!existsSync(apkPath)) {
     await logSecurityEvent({ req, userId: user.id, eventType: 'keyboard_download', source: 'web', success: false, severity: 'warn', metadata: { reason: 'apk_missing' } });
     return new NextResponse(
@@ -24,5 +27,12 @@ export async function GET(req: NextRequest) {
     );
   }
   await logSecurityEvent({ req, userId: user.id, eventType: 'keyboard_download', source: 'web', success: true });
-  return NextResponse.redirect(new URL('/banter-keyboard-beta.apk', base));
+  const apk = readFileSync(apkPath);
+  return new NextResponse(apk, {
+    headers: {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Disposition': 'attachment; filename="banter-keyboard-beta.apk"',
+      'Cache-Control': 'private, no-store',
+    },
+  });
 }

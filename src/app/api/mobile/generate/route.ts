@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { userFromMobileToken } from '@/lib/auth';
 import { generate, relAccessible, toneAccessible, intentAccessible, intentById } from '@/lib/engine';
 import { canUseWorks } from '@/lib/plans';
-import { withinLimit, remainingFor, reserveGeneration, finalizeReservation, QuotaExceededError } from '@/lib/usage';
+import { withinLimit, remainingFor, reserveGeneration, finalizeReservation, releaseReservation, QuotaExceededError } from '@/lib/usage';
 import { encryptText } from '@/lib/security';
 import { logSecurityEvent } from '@/lib/securityEvents';
 import { rateLimit } from '@/lib/rateLimit';
@@ -12,22 +12,21 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  relationship: z.string().min(1),
-  intent: z.string().min(1),
-  tone: z.string().min(1),
-  language: z.string().min(1),
+  relationship: z.string().min(1).max(64),
+  intent: z.string().min(1).max(64),
+  tone: z.string().min(1).max(64),
+  language: z.string().min(1).max(64),
   context: z.string().max(4000).optional(),
   length: z.enum(['short', 'medium', 'long']).optional(),
   hurry: z.boolean().optional(),
-  token: z.string().optional(),
-});
+  });
 
-// Native keyboard generation. Auth via bearer token (header or body).
+// Native keyboard generation. Auth via bearer token header only (never body: body tokens leak into logs).
 export async function POST(req: NextRequest) {
   const auth = req.headers.get('authorization');
   const bearer = auth?.startsWith('Bearer ') ? auth.slice(7) : undefined;
   const body = await req.json().catch(() => ({}));
-  const token = bearer || body?.token;
+  const token = bearer;
   const user = await userFromMobileToken(token);
   if (!user) {
     await logSecurityEvent({ req, eventType: 'mobile_generate_failed', source: 'android_keyboard', success: false, severity: 'warn', metadata: { reason: 'unauthorized' } });
@@ -90,7 +89,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not start generation. Please try again.' }, { status: 500 });
   }
 
-  const output = await generate({ relationship, intent, tone, language, context, length, hurry });
+  let output;
+  try {
+    output = await generate({ relationship, intent, tone, language, context, length, hurry });
+  } catch (e) {
+    await releaseReservation(reservationId).catch(() => {});
+    console.error('[mobile/generate] generation failed:', e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: 'Generation failed. Please try again.' }, { status: 502 });
+  }
   await finalizeReservation(reservationId, encryptText(JSON.stringify(output)));
   await logSecurityEvent({ req, userId: user.id, eventType: 'mobile_generate_success', source: 'android_keyboard', success: true, metadata: { relationship, intent, tone, language, hurry: !!hurry } });
   const rem = await remainingFor(user.role, user.id);

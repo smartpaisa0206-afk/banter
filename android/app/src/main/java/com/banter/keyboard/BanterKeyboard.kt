@@ -209,13 +209,13 @@ class BanterKeyboard : InputMethodService(), KeyboardView.OnKeyboardActionListen
         }
 
         val prefs = getSharedPreferences(Prefs.NAME, MODE_PRIVATE)
-        val baseUrl = (prefs.getString(Prefs.KEY_BASE_URL, Prefs.DEF_BASE_URL) ?: Prefs.DEF_BASE_URL).trim().trimEnd('/')
+        val baseUrl = Prefs.DEF_BASE_URL // never send token to a user-edited server
         val token = prefs.getString(Prefs.KEY_TOKEN, "") ?: ""
         val mode = prefs.getString(Prefs.KEY_MODE, Prefs.DEF_MODE) ?: Prefs.DEF_MODE
         val relationship = prefs.getString(Prefs.KEY_RELATIONSHIP, Prefs.DEF_RELATIONSHIP) ?: Prefs.DEF_RELATIONSHIP
         val intent = prefs.getString(Prefs.KEY_INTENT, Prefs.DEF_INTENT) ?: Prefs.DEF_INTENT
         val tone = prefs.getString(Prefs.KEY_TONE, Prefs.DEF_TONE) ?: Prefs.DEF_TONE
-        val language = "en" // keyboard uses backend auto-detection from current text
+        val language = prefs.getString(Prefs.KEY_LANGUAGE, Prefs.DEF_LANGUAGE) ?: Prefs.DEF_LANGUAGE
         val hurry = prefs.getBoolean(Prefs.KEY_HURRY, false)
 
         val rawCtx = currentInputConnection?.getTextBeforeCursor(220, 0)?.toString() ?: ""
@@ -246,6 +246,12 @@ class BanterKeyboard : InputMethodService(), KeyboardView.OnKeyboardActionListen
 
         val ic = currentInputConnection ?: return
         val original = lastContextText
+        // Only replace if the field still ends with the exact sent text.
+        // If user edited/moved/switched field, deleting would eat wrong text.
+        if (original.isNotEmpty() && ic.getTextBeforeCursor(original.length, 0)?.toString() != original) {
+            candidateView.setCandidates(listOf("Text changed. Tap 🪄 again."))
+            return
+        }
         ic.beginBatchEdit()
         ic.finishComposingText()
         if (original.isNotEmpty()) ic.deleteSurroundingText(original.length, 0)
@@ -264,6 +270,11 @@ class BanterKeyboard : InputMethodService(), KeyboardView.OnKeyboardActionListen
             return
         }
         val ic = currentInputConnection ?: return
+        if (ic.getTextBeforeCursor(lastReplacementText.length, 0)?.toString() != lastReplacementText) {
+            candidateView.setCandidates(listOf("Text changed. Nothing to undo"))
+            undoAvailable = false
+            return
+        }
         ic.beginBatchEdit()
         ic.finishComposingText()
         ic.deleteSurroundingText(lastReplacementText.length, 0)
@@ -292,7 +303,8 @@ class BanterKeyboard : InputMethodService(), KeyboardView.OnKeyboardActionListen
             text.startsWith("Magic is disabled") ||
             text.endsWith("coming soon") ||
             text == "Clipboard is empty" ||
-            text == "Pasted from clipboard ✓"
+            text == "Pasted from clipboard ✓" ||
+            text.startsWith("Text changed")
     }
 
     private fun styleContext(mode: String, text: String): String {

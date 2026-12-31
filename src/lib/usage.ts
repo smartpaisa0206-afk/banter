@@ -88,3 +88,8 @@ export async function reserveGeneration(params: ReservationParams & { userId: st
 export async function finalizeReservation(reservationId: string, resultEnc: string): Promise<void> {
   await db.update(generations).set({ resultEnc }).where(eq(generations.id, reservationId));
 }
+
+/** Release a reservation after a failed generation so quota is not burned. */
+export async function releaseReservation(reservationId: string): Promise<void> {
+  await db.delete(generations).where(eq(generations.id, reservationId));
+}

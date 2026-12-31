@@ -13,6 +13,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const now = Date.now();
+  const existing = await db.query.mobileTokens.findFirst({
+    where: and(eq(mobileTokens.id, params.id), eq(mobileTokens.userId, user.id)),
+  });
+  if (!existing) return NextResponse.json({ error: 'Device not found' }, { status: 404 });
   await db
     .update(mobileTokens)
     .set({ revokedAt: now })

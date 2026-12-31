@@ -261,7 +261,7 @@ npm install            # one-time, only if you haven't already
 $env:DATABASE_URL="libsql://banter-xxxx.turso.io"
 $env:DATABASE_AUTH_TOKEN="<your-token>"
 $env:ADMIN_EMAIL="admin@banter.app"
-$env:ADMIN_PASSWORD="MyStrongPass123"
+$env:ADMIN_PASSWORD="CHANGE-ME-STRONG-PASSWORD"
 npm run setup
 ```
 
@@ -270,12 +270,12 @@ npm run setup
 cd banter
 npm install            # one-time, only if you haven't already
 DATABASE_URL=libsql://banter-xxxx.turso.io DATABASE_AUTH_TOKEN=<your-token> \
-  ADMIN_EMAIL=admin@banter.app ADMIN_PASSWORD=MyStrongPass123 npm run setup
+  ADMIN_EMAIL=admin@banter.app ADMIN_PASSWORD=CHANGE-ME-STRONG-PASSWORD npm run setup
 ```
 
 You should see `[seed] admin created: admin@banter.app` (or `admin already
 exists` if you ran it before — both are fine). Now log in at
-`https://<project>.vercel.app/login` with **admin@banter.app / MyStrongPass123**
+`https://<project>.vercel.app/login` with **admin@banter.app / CHANGE-ME-STRONG-PASSWORD**
 to get admin powers (manage users, settings). Use a stronger password than the
 example.
 
