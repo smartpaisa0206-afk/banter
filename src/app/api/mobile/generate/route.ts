@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userFromMobileToken } from '@/lib/auth';
 import { generate, relAccessible, toneAccessible, intentAccessible, intentById } from '@/lib/engine';
-import { canUseWorks } from '@/lib/plans';
+import { canUseWorks, canUseKeyboard } from '@/lib/plans';
 import { withinLimit, remainingFor, reserveGeneration, finalizeReservation, releaseReservation, QuotaExceededError } from '@/lib/usage';
 import { encryptText } from '@/lib/security';
 import { logSecurityEvent } from '@/lib/securityEvents';
 import { rateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
+import { generationBlocked } from '@/lib/settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const blocked = await generationBlocked();
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 503 });
+  if (!canUseKeyboard(user)) {
+    return NextResponse.json({ error: 'Keyboard is a Premium feature. Upgrade to use Banter Keyboard.' }, { status: 403 });
+  }
   const burst = rateLimit(req, { key: 'generate:mobile', userId: user.id, limit: 10, windowMs: 60 * 1000 });
   if (!burst.ok) {
     await logSecurityEvent({ req, userId: user.id, eventType: 'mobile_generate_failed', source: 'android_keyboard', success: false, severity: 'warn', metadata: { reason: 'burst_rate_limited' } });

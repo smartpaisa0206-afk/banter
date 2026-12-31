@@ -48,12 +48,12 @@ export async function userFromToken(token?: string) {
 }
 
 export async function getCurrentUser() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return userFromToken(token);
 }
 
-export function sessionTokenFromCookies(): string | undefined {
-  return cookies().get(SESSION_COOKIE)?.value;
+export async function sessionTokenFromCookies(): Promise<string | undefined> {
+  return (await cookies()).get(SESSION_COOKIE)?.value;
 }
 
 // Resolve a user from a mobile bearer token (used by the native keyboard).
@@ -96,11 +96,20 @@ export async function createMobileToken(userId: string, device?: string): Promis
 export async function upsertUserByEmail(email: string): Promise<{ id: string; email: string; role: string }> {
   const e = email.toLowerCase().trim();
   const existing = await db.query.users.findFirst({ where: eq(users.email, e) });
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.emailVerified) {
+      // Inbox ownership just proved via OTP/Google. If someone pre-registered
+      // this email with their own password, kill that password now.
+      const { hash, salt } = hashPassword(crypto.randomBytes(24).toString('hex'));
+      await db.update(users).set({ passwordHash: hash, salt, emailVerified: true }).where(eq(users.id, existing.id));
+      return existing;
+    }
+    return existing;
+  }
   const { hash, salt } = hashPassword(crypto.randomBytes(24).toString('hex'));
   const [u] = await db
     .insert(users)
-    .values({ id: crypto.randomUUID(), email: e, passwordHash: hash, salt, role: 'free', status: 'active', createdAt: Date.now() })
+    .values({ id: crypto.randomUUID(), email: e, passwordHash: hash, salt, role: 'free', status: 'active', emailVerified: true, createdAt: Date.now() })
     .returning();
   return u;
 }

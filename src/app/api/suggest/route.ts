@@ -4,6 +4,7 @@ import { liveSuggest, relAccessible, toneAccessible, intentAccessible, intentByI
 import { withinLimit, remainingFor } from '@/lib/usage';
 import { rateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
+import { generationBlocked } from '@/lib/settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
+  const blocked = await generationBlocked();
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 503 });
   const burst = rateLimit(req, { key: 'suggest:web', userId: user.id, limit: 6, windowMs: 60 * 1000 });
   if (!burst.ok) return NextResponse.json({ error: 'Too many suggestions. Slow down and try again.' }, { status: 429 });
 

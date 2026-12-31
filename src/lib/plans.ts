@@ -40,3 +40,9 @@ export function isPremium(role: string | undefined | null): boolean {
   const r = roleOf(role);
   return r === 'premium' || r === 'admin';
 }
+
+export function canUseKeyboard(user: { role?: string | null; trialEndsAt?: number | null } | null | undefined): boolean {
+  if (!user) return false;
+  if (TIERS[roleOf(user.role)].keyboard) return true;
+  return !!user.trialEndsAt && user.trialEndsAt > Date.now();
+}

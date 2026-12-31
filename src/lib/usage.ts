@@ -1,7 +1,16 @@
 import { db } from './db';
 import { generations } from './db/schema';
 import { eq, and, gte } from 'drizzle-orm';
-import { dailyLimitFor } from './plans';
+import { dailyLimitFor, roleOf } from './plans';
+import { getSetting } from './settings';
+
+async function limitFor(role: string | undefined | null): Promise<number> {
+  if (roleOf(role) === 'free') {
+    const v = parseInt(await getSetting('free_daily_limit', '5').catch(() => '5'), 10);
+    if (Number.isFinite(v) && v >= 0 && v <= 1000) return v;
+  }
+  return dailyLimitFor(role);
+}
 import crypto from 'node:crypto';
 
 export async function todaysCount(userId: string): Promise<number> {
@@ -15,14 +24,14 @@ export async function todaysCount(userId: string): Promise<number> {
 }
 
 export async function remainingFor(role: string | undefined | null, userId: string): Promise<number> {
-  const limit = dailyLimitFor(role);
+  const limit = await limitFor(role);
   if (!isFinite(limit)) return Infinity;
   const used = await todaysCount(userId);
   return Math.max(0, limit - used);
 }
 
 export async function withinLimit(role: string | undefined | null, userId: string): Promise<boolean> {
-  const limit = dailyLimitFor(role);
+  const limit = await limitFor(role);
   if (!isFinite(limit)) return true;
   return (await todaysCount(userId)) < limit;
 }
@@ -58,7 +67,7 @@ export interface ReservationParams {
  * quota unit rather than handing out free ones.
  */
 export async function reserveGeneration(params: ReservationParams & { userId: string; role: string | undefined | null }): Promise<string> {
-  const limit = dailyLimitFor(params.role);
+  const limit = await limitFor(params.role);
   if (isFinite(limit) && (await todaysCount(params.userId)) >= limit) {
     throw new QuotaExceededError('Daily limit reached.');
   }

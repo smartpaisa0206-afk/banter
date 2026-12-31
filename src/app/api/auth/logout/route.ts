@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST() {
-  const token = sessionTokenFromCookies();
+  const token = await sessionTokenFromCookies();
   if (token) await destroySession(token);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, '', { path: '/', maxAge: 0 });

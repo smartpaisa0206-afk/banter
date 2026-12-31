@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   const { hash, salt } = hashPassword(parsed.data.password);
   const [u] = await db
     .insert(users)
-    .values({ id: crypto.randomUUID(), email, passwordHash: hash, salt, role: 'free', status: 'active', createdAt: Date.now() })
+    .values({ id: crypto.randomUUID(), email, passwordHash: hash, salt, role: 'free', status: 'active', emailVerified: false, createdAt: Date.now() })
     .returning({ id: users.id });
 
   await logSecurityEvent({ req, userId: u.id, eventType: 'register_success', source: 'web', success: true });

@@ -24,7 +24,7 @@ const BASE: Record<PlanKey, { name: string; priceMonthly: number; feats: string[
     priceMonthly: 199,
     feats: [
       'Personal + Professional mode',
-      '100 generations / day',
+      '50 generations / day',
       'Emails, follow-ups, captions',
       'Save your best messages',
       'Built for everyday confidence',
@@ -38,7 +38,7 @@ const BASE: Record<PlanKey, { name: string; priceMonthly: number; feats: string[
       'Everything in Plus',
       'Full history & saved messages',
       'Longer professional drafts',
-      'Keyboard access when Phase 2 launches',
+      'Banter Keyboard access',
       'Best for creators and power users',
     ],
   },

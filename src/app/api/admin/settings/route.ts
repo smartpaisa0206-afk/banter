@@ -22,9 +22,9 @@ export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const parsed = z
     .object({
-      freeDailyLimit: z.string().optional(),
-      maintenance: z.string().optional(),
-      llmEnabled: z.string().optional(),
+      freeDailyLimit: z.string().regex(/^\d{1,4}$/).optional(),
+      maintenance: z.enum(['true', 'false']).optional(),
+      llmEnabled: z.enum(['true', 'false']).optional(),
     })
     .safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid input' }, { status: 400 });

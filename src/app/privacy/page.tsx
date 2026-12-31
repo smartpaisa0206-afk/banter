@@ -7,7 +7,7 @@ const sections = [
   {
     icon: <Eye size={20} />,
     title: 'What we collect',
-    content: 'We collect your email address for authentication, message inputs when you use Banter (temporarily), and basic usage analytics. We do not collect financial data — payments are handled by Stripe.',
+    content: 'We collect your email address for authentication, message inputs when you use Banter (temporarily), and basic usage analytics. We do not collect financial data. Paid plans are not live yet; when payments launch, this page will name the payment provider.',
   },
   {
     icon: <Database size={20} />,

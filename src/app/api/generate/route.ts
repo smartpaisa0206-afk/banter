@@ -7,15 +7,16 @@ import { encryptText } from '@/lib/security';
 import { logSecurityEvent } from '@/lib/securityEvents';
 import { rateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
+import { generationBlocked } from '@/lib/settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  relationship: z.string().min(1),
-  intent: z.string().min(1),
-  tone: z.string().min(1),
-  language: z.string().min(1),
+  relationship: z.string().min(1).max(64),
+  intent: z.string().min(1).max(64),
+  tone: z.string().min(1).max(64),
+  language: z.string().min(1).max(64),
   context: z.string().max(4000).optional(),
   length: z.enum(['short', 'medium', 'long']).optional(),
   hurry: z.boolean().optional(),
@@ -75,6 +76,8 @@ export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
+  const blocked = await generationBlocked();
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 503 });
   const burst = rateLimit(req, { key: 'generate:web', userId: user.id, limit: 12, windowMs: 60 * 1000 });
   if (!burst.ok) {
     await logSecurityEvent({ req, userId: user.id, eventType: 'generate_failed', source: 'web', success: false, severity: 'warn', metadata: { reason: 'burst_rate_limited' } });

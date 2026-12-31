@@ -10,7 +10,7 @@ export default async function Upgrade() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
-  const h = headers();
+  const h = await headers();
   const country = detectCountry(h);
   const device = detectDevice(h.get('user-agent'));
   const { plans, country: cc, currency } = resolvePricing({

@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { otpCodes } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { sendEmail, randomOtp } from '@/lib/email';
-import { rateLimit, clientIp } from '@/lib/rateLimit';
+import { rateLimit, clientIp, rateLimitDb } from '@/lib/rateLimit';
 import { hashOtp } from '@/lib/security';
 import { z } from 'zod';
 
@@ -31,6 +31,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many codes requested. Try again later.' }, { status: 429 });
   }
 
+  if (!(await rateLimitDb(`otp-email:${email}`, 5, 60 * 60 * 1000)) ||
+      !(await rateLimitDb(`otp-ip:${clientIp(req)}`, IP_MAX_SENDS, IP_WINDOW_MS))) {
+    return NextResponse.json({ error: 'Too many codes requested. Try again later.' }, { status: 429 });
+  }
   const existing = await db.query.otpCodes.findFirst({ where: eq(otpCodes.email, email) });
   if (existing && existing.expiresAt > now && now - existing.createdAt < RESEND_WAIT) {
     return NextResponse.json({ error: 'Please wait a moment before requesting another code.' }, { status: 429 });

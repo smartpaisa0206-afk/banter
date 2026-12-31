@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { getCurrentUser } from '@/lib/auth';
 import { logSecurityEvent } from '@/lib/securityEvents';
 import { appBaseUrl } from '@/lib/oauth';
+import { canUseKeyboard } from '@/lib/plans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,9 @@ export async function GET(req: NextRequest) {
   // APK must NOT live in public/ (anyone could fetch it without login).
   // Set KEYBOARD_APK_PATH to a private file outside the web root, or place
   // the APK in private-downloads/ on the server (gitignored, never committed).
+  if (!canUseKeyboard(user)) {
+    return NextResponse.redirect(new URL('/dashboard/upgrade', base));
+  }
   const apkPath = process.env.KEYBOARD_APK_PATH || join(process.cwd(), 'private-downloads', 'banter-keyboard-beta.apk');
   if (!existsSync(apkPath)) {
     await logSecurityEvent({ req, userId: user.id, eventType: 'keyboard_download', source: 'web', success: false, severity: 'warn', metadata: { reason: 'apk_missing' } });

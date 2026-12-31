@@ -8,6 +8,7 @@ export const users = sqliteTable('users', {
   role: text('role').notNull().default('free'), // free | basic | premium | admin
   status: text('status').notNull().default('active'), // active | banned
   trialEndsAt: integer('trial_ends_at'), // keyboard trial (phase 2)
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(true),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -113,4 +114,11 @@ export const otpCodes = sqliteTable('otp_codes', {
   expiresAt: integer('expires_at').notNull(),
   createdAt: integer('created_at').notNull(),
   verified: integer('verified', { mode: 'boolean' }).notNull().default(false),
+});
+
+// Shared rate-limit buckets (DB-backed so limits hold across instances).
+export const rateLimits = sqliteTable('rate_limits', {
+  id: text('id').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: integer('reset_at').notNull(),
 });

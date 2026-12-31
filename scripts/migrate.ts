@@ -112,6 +112,14 @@ export async function migrate() {
       verified INTEGER NOT NULL DEFAULT 0
     );
   `);
+  await db.run(sql`ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1;`).catch(() => {});
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      id TEXT PRIMARY KEY,
+      count INTEGER NOT NULL DEFAULT 0,
+      reset_at INTEGER NOT NULL
+    );
+  `);
   console.log('[migrate] tables ready');
 }
 

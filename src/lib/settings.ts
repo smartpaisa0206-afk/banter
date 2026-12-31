@@ -13,3 +13,14 @@ export async function setSetting(key: string, value: string): Promise<void> {
     .values({ key, value })
     .onConflictDoUpdate({ target: settings.key, set: { value } });
 }
+
+/** Admin kill-switches, enforced on generation routes. */
+export async function generationBlocked(): Promise<string | null> {
+  const [maintenance, llm] = await Promise.all([
+    getSetting('maintenance', 'false').catch(() => 'false'),
+    getSetting('llm_enabled', 'true').catch(() => 'true'),
+  ]);
+  if (maintenance === 'true') return 'Banter is under maintenance. Please try again shortly.';
+  if (llm === 'false') return 'Generation is temporarily paused. Please try again shortly.';
+  return null;
+}
