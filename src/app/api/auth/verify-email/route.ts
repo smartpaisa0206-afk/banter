@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { users, otpCodes } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import crypto from 'node:crypto';
+import { hashOtp, isLockedOut, registerFailedAttempt, clearAttempts } from '@/lib/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,10 +24,19 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'Enter the code.' }, { status: 400 });
 
   const now = Date.now();
+  const lockKey = `verify:${user.email}`;
+  if (isLockedOut(lockKey, 5)) {
+    return NextResponse.json({ error: 'Too many wrong codes. Request a new one.' }, { status: 429 });
+  }
   const rec = await db.query.otpCodes.findFirst({ where: eq(otpCodes.email, user.email) });
-  if (!rec || rec.verified || rec.expiresAt < now || rec.code !== parsed.data.code) {
+  const supplied = Buffer.from(hashOtp(user.email, parsed.data.code));
+  const stored = Buffer.from(rec?.code || '');
+  const match = stored.length === supplied.length && crypto.timingSafeEqual(stored, supplied);
+  if (!rec || rec.verified || rec.expiresAt < now || !match) {
+    registerFailedAttempt(lockKey);
     return NextResponse.json({ error: 'Invalid or expired code. Request a new one.' }, { status: 401 });
   }
+  clearAttempts(lockKey);
 
   await db.update(otpCodes).set({ verified: true }).where(eq(otpCodes.email, user.email));
   // emailVerified removed - schema does not have this column

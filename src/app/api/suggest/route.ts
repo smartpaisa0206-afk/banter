@@ -10,17 +10,17 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   partial: z.string().max(4000),
-  relationship: z.string().optional(),
-  intent: z.string().optional(),
-  tone: z.string().optional(),
-  language: z.string().optional(),
+  relationship: z.string().max(64).optional(),
+  intent: z.string().max(64).optional(),
+  tone: z.string().max(64).optional(),
+  language: z.string().max(64).optional(),
 });
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  const burst = rateLimit(req, { key: 'suggest:web', userId: user.id, limit: 20, windowMs: 60 * 1000 });
+  const burst = rateLimit(req, { key: 'suggest:web', userId: user.id, limit: 6, windowMs: 60 * 1000 });
   if (!burst.ok) return NextResponse.json({ error: 'Too many suggestions. Slow down and try again.' }, { status: 429 });
 
   const body = await req.json().catch(() => ({}));

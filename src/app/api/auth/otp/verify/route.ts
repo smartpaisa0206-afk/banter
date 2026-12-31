@@ -5,7 +5,7 @@ import { otpCodes } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { upsertUserByEmail, createSession, setSessionCookie } from '@/lib/auth';
 import { SESSION_MAX_AGE } from '@/lib/config';
-import { isLockedOut, registerFailedAttempt, clearAttempts } from '@/lib/security';
+import { isLockedOut, registerFailedAttempt, clearAttempts, hashOtp } from '@/lib/security';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   }
 
   const rec = await db.query.otpCodes.findFirst({ where: eq(otpCodes.email, email) });
-  const valid = !!rec && !rec.verified && rec.expiresAt >= now && codesMatch(rec.code, parsed.data.code);
+  const valid = !!rec && !rec.verified && rec.expiresAt >= now && codesMatch(rec.code, hashOtp(email, parsed.data.code));
 
   if (!valid) {
     registerFailedAttempt(lockKey);

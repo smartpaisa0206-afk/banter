@@ -20,6 +20,7 @@ export function googleAuthorizeUrl(state: string, redirectUri: string): string {
 
 interface GoogleProfile {
   email?: string;
+  email_verified?: boolean;
   name?: string;
   picture?: string;
   sub?: string;
@@ -46,7 +47,10 @@ export async function exchangeGoogleCode(code: string, redirectUri: string): Pro
       headers: { Authorization: `Bearer ${token.access_token}` },
     });
     if (!infoRes.ok) return null;
-    return (await infoRes.json()) as GoogleProfile;
+    const profile = (await infoRes.json()) as GoogleProfile;
+    // An unverified Google email must never claim an existing account.
+    if (profile.email_verified !== true) return null;
+    return profile;
   } catch {
     return null;
   }

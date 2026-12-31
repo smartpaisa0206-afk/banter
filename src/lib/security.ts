@@ -1,8 +1,20 @@
 import crypto from 'node:crypto';
 
 function key32(): Buffer {
-  const k = process.env.APP_ENCRYPTION_KEY || 'dev-insecure-key-change-me-please-32plus';
+  const k = process.env.APP_ENCRYPTION_KEY;
+  if (!k || k.length < 32) {
+    // Never encrypt real user content with a public fallback key.
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('APP_ENCRYPTION_KEY must be set (32+ chars) in production');
+    }
+    return crypto.createHash('sha256').update('dev-insecure-key-change-me-please-32plus').digest();
+  }
   return crypto.createHash('sha256').update(k).digest();
+}
+
+/** HMAC hash for OTP codes so a DB leak does not reveal live codes. */
+export function hashOtp(email: string, code: string): string {
+  return crypto.createHmac('sha256', key32()).update(`${email.toLowerCase()}:${code}`).digest('hex');
 }
 
 // AES-256-GCM encryption for message content at rest.

@@ -248,10 +248,10 @@ async function callLLM(
     if (!process.env.GEMINI_API_KEY) return { result: null, source: 'none', reason: 'Gemini key missing' };
     const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const res = await safeFetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY as string },
         body: JSON.stringify({
           generationConfig: {
             temperature: 0.8,
@@ -525,7 +525,7 @@ async function streamLLM(
     if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
       const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
       const res = await common(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
         {
           generationConfig: {
             temperature: 0.9,
@@ -535,7 +535,7 @@ async function streamLLM(
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: `${user}\n\nReply ONLY with JSON: ${jsonShapeSpec(format)}.` }] }],
         },
-        {},
+        { 'x-goog-api-key': process.env.GEMINI_API_KEY as string },
       );
       if (!res.ok) return { text: '', source: 'error', reason: `Gemini ${res.status}` };
       const full = await readSSE(res, onDelta, (j) =>

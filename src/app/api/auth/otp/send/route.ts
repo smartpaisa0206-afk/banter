@@ -5,6 +5,7 @@ import { otpCodes } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { sendEmail, randomOtp } from '@/lib/email';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
+import { hashOtp } from '@/lib/security';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
   await db.insert(otpCodes).values({
     id: crypto.randomUUID(),
     email,
-    code,
+    code: hashOtp(email, code),
     createdAt: now,
     expiresAt: now + TTL,
     verified: false,
