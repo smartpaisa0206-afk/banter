@@ -1,0 +1,178 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { InfoPageShell } from '@/components/InfoPageShell';
+import { Sparkles, Copy, Check, KeyRound, ShieldCheck } from 'lucide-react';
+
+// Prompt Maker: one box, no login, nothing saved on the server.
+// Custom provider key stays in this browser (localStorage) and is sent
+// only with your request; the server uses it once and never stores it.
+
+const PRESETS = [
+  { id: 'banter', label: 'Banter AI (free)', baseUrl: '', model: '' },
+  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b' },
+  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-oss-20b:free' },
+  { id: 'custom', label: 'Custom provider', baseUrl: '', model: '' },
+];
+
+export default function PromptPage() {
+  const [thought, setThought] = useState('');
+  const [mode, setMode] = useState<'prompt' | 'message'>('prompt');
+  const [target, setTarget] = useState('any');
+  const [language, setLanguage] = useState('auto');
+  const [preset, setPreset] = useState('banter');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [model, setModel] = useState('');
+  const [result, setResult] = useState('');
+  const [tip, setTip] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('banter-prompt-provider') || 'null');
+      if (saved) {
+        setPreset(saved.preset || 'banter');
+        setBaseUrl(saved.baseUrl || '');
+        setApiKey(saved.apiKey || '');
+        setModel(saved.model || '');
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  function pickPreset(id: string) {
+    setPreset(id);
+    const p = PRESETS.find((x) => x.id === id);
+    if (p && id !== 'custom' && id !== 'banter') {
+      setBaseUrl(p.baseUrl);
+      setModel(p.model);
+    }
+  }
+
+  async function run() {
+    setError(''); setResult(''); setTip(''); setCopied(false);
+    if (thought.trim().length < 3) { setError('Write your thought first, rough is fine.'); return; }
+    const useCustom = preset !== 'banter';
+    if (useCustom && (!baseUrl.trim() || !apiKey.trim() || !model.trim())) {
+      setError('Add base URL, API key and model, or choose Banter AI (free).');
+      return;
+    }
+    try {
+      localStorage.setItem('banter-prompt-provider', JSON.stringify({ preset, baseUrl, apiKey, model }));
+    } catch { /* ignore */ }
+    setBusy(true);
+    try {
+      const res = await fetch('/api/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          thought, mode, target, language,
+          ...(useCustom ? { custom: { baseUrl, apiKey, model } } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data.error || 'Something went wrong. Try again.'); return; }
+      if (!data.result) { setError(data.tip || 'Provider did not answer. Check your settings.'); return; }
+      setResult(data.result);
+      setTip(data.tip || '');
+    } catch {
+      setError('Network problem. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyResult() {
+    await navigator.clipboard.writeText(result).catch(() => {});
+    setCopied(true);
+  }
+
+  const chip = (active: boolean) =>
+    `rounded-full px-4 py-2 text-sm font-semibold transition ${active ? 'bg-[#7c5cff] text-white' : 'bg-white/5 text-white/65 hover:bg-white/10'}`;
+  const field = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#7c5cff]/60';
+
+  return (
+    <InfoPageShell
+      eyebrow="Prompt Maker"
+      title="Rough thought in. Perfect prompt out."
+      description="You do not need perfect English or Hindi. Write like you think, Hinglish is fine. Banter makes the prompt, you paste it in ChatGPT, Claude, Gemini, anywhere. No login. Nothing saved."
+    >
+      <div className="premium-card space-y-5 p-6">
+        <div className="flex flex-wrap gap-2">
+          <button className={chip(mode === 'prompt')} onClick={() => setMode('prompt')}>Make a prompt</button>
+          <button className={chip(mode === 'message')} onClick={() => setMode('message')}>Make a message</button>
+        </div>
+
+        <textarea
+          className={`${field} min-h-32 resize-y text-base`}
+          placeholder={mode === 'prompt'
+            ? 'Example: mujhe apni shop ke liye instagram caption chahiye, sale hai 50% off, hindi english mix me funny style'
+            : 'Example: use bolna hai ki mai naraz nahi hu bas thaka hua tha, kal baat karte hai pyaar se'}
+          value={thought}
+          onChange={(e) => setThought(e.target.value)}
+          maxLength={2000}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="text-xs font-bold uppercase tracking-wider text-muted">
+            Paste into
+            <select className={`${field} mt-1.5 normal-case tracking-normal`} value={target} onChange={(e) => setTarget(e.target.value)} disabled={mode === 'message'}>
+              <option value="any">Any AI</option>
+              <option value="chatgpt">ChatGPT</option>
+              <option value="claude">Claude</option>
+              <option value="gemini">Gemini</option>
+              <option value="video">AI video</option>
+              <option value="image">AI image</option>
+            </select>
+          </label>
+          <label className="text-xs font-bold uppercase tracking-wider text-muted">
+            Language
+            <select className={`${field} mt-1.5 normal-case tracking-normal`} value={language} onChange={(e) => setLanguage(e.target.value)}>
+              <option value="auto">Auto (match me)</option>
+              <option value="hinglish">Hinglish</option>
+              <option value="hindi">Hindi</option>
+              <option value="english">English</option>
+            </select>
+          </label>
+          <label className="text-xs font-bold uppercase tracking-wider text-muted">
+            AI provider
+            <select className={`${field} mt-1.5 normal-case tracking-normal`} value={preset} onChange={(e) => pickPreset(e.target.value)}>
+              {PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {preset !== 'banter' && (
+          <div className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+            <p className="flex items-center gap-2 text-sm font-bold text-white"><KeyRound size={16} /> Your own provider</p>
+            <input className={field} placeholder="Base URL, e.g. https://api.openai.com/v1" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
+            <input className={field} placeholder="API key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+            <input className={field} placeholder="Model name, e.g. gpt-4o-mini" value={model} onChange={(e) => setModel(e.target.value)} />
+            <p className="flex items-start gap-2 text-xs text-muted">
+              <ShieldCheck size={14} className="mt-0.5 shrink-0" />
+              Your key stays in this browser. It is sent only with your request, used once, never saved on Banter server.
+            </p>
+          </div>
+        )}
+
+        {error && <p className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
+
+        <button className="btn btn-premium w-full rounded-full px-6 py-4 text-base disabled:opacity-60" onClick={run} disabled={busy}>
+          <Sparkles size={16} /> {busy ? 'Making it perfect…' : mode === 'prompt' ? 'Make my prompt' : 'Make my message'}
+        </button>
+
+        {result && (
+          <div className="space-y-3 rounded-2xl border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-5">
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-white">{result}</p>
+            {tip && <p className="text-sm text-muted">{tip}</p>}
+            <button className="btn btn-ghost rounded-full px-5 py-2.5 text-sm" onClick={copyResult}>
+              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+        )}
+      </div>
+    </InfoPageShell>
+  );
+}

@@ -7,6 +7,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react';
 import { ReactNode } from 'react';
 
 const navLinks = [
+  { to: '/prompt', label: 'Prompt Maker' },
   { to: '/keyboard', label: 'Keyboard' },
   { to: '/examples', label: 'Examples' },
   { to: '/methods', label: 'How it works' },

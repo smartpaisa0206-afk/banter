@@ -201,6 +201,7 @@ export function Landing() {
 
           <nav className="hidden items-center gap-6 text-sm text-white/65 md:flex">
             {[
+              { to: '/prompt', label: 'Prompt Maker' },
               { to: '/examples', label: 'Examples' },
               { to: '/methods', label: 'How it works' },
               { to: '/keyboard', label: 'Keyboard' },
