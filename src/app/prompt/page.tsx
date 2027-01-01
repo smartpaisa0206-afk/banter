@@ -111,7 +111,7 @@ export default function PromptPage() {
     <InfoPageShell
       eyebrow="Prompt Maker"
       title="Rough thought in. Perfect prompt out."
-      description="You do not need perfect English or Hindi. Write like you think, Hinglish is fine. Banter makes the prompt, you paste it in ChatGPT, Claude, Gemini, anywhere. No login. Nothing saved."
+      description="You do not need perfect English or Hindi. Write like you think, Hinglish is fine. Banter makes the prompt, you paste it in ChatGPT, Claude, Gemini, anywhere. No login. Saved only in your browser, never on the server."
     >
       <div className="premium-card space-y-5 p-6">
         <div className="flex flex-wrap gap-2">
