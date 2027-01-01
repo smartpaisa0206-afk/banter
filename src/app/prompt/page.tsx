@@ -9,6 +9,7 @@ import { Sparkles, Copy, Check, KeyRound, ShieldCheck } from 'lucide-react';
 
 const PRESETS = [
   { id: 'banter', label: 'Banter AI (free)', baseUrl: '', model: '' },
+  { id: 'apinex', label: 'Apinex (free models)', baseUrl: 'https://api.apinex.bond/v1', model: 'free/gemini-3.8-flash' },
   { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b' },
   { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-oss-20b:free' },
@@ -29,6 +30,10 @@ export default function PromptPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [fallback, setFallback] = useState(true);
+  const [source, setSource] = useState('');
+  type Saved = { id: number; thought: string; result: string; why: string; mode: string; source: string; at: string };
+  const [saved, setSaved] = useState<Saved[]>([]);
 
   useEffect(() => {
     try {
@@ -40,6 +45,7 @@ export default function PromptPage() {
         setModel(saved.model || '');
       }
     } catch { /* ignore */ }
+    try { setSaved(JSON.parse(localStorage.getItem('banter-saved-prompts') || '[]')); } catch { /* ignore */ }
   }, []);
 
   function pickPreset(id: string) {
@@ -69,7 +75,7 @@ export default function PromptPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           thought, mode, target, language,
-          ...(useCustom ? { custom: { baseUrl, apiKey, model } } : {}),
+          ...(useCustom ? { custom: { baseUrl, apiKey, model } } : {}), fallback,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -77,6 +83,14 @@ export default function PromptPage() {
       if (!data.result) { setError(data.tip || 'Provider did not answer. Check your settings.'); return; }
       setResult(data.result);
       setTip(data.tip || '');
+      setSource(data.source || '');
+      // Save in this browser only, with the why, so user can reuse and learn.
+      const entry = { id: Date.now(), thought, result: data.result, why: data.tip || '', mode, source: data.source || '', at: new Date().toLocaleString() };
+      setSaved((prev) => {
+        const next = [entry, ...prev].slice(0, 50);
+        try { localStorage.setItem('banter-saved-prompts', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
     } catch {
       setError('Network problem. Try again.');
     } finally {
@@ -150,6 +164,10 @@ export default function PromptPage() {
             <input className={field} placeholder="Base URL, e.g. https://api.openai.com/v1" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
             <input className={field} placeholder="API key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
             <input className={field} placeholder="Model name, e.g. gpt-4o-mini" value={model} onChange={(e) => setModel(e.target.value)} />
+            <label className="flex items-center gap-2 text-sm text-white/80">
+              <input type="checkbox" checked={fallback} onChange={(e) => setFallback(e.target.checked)} />
+              Fallback: if my provider fails, Banter AI answers instead of an error
+            </label>
             <p className="flex items-start gap-2 text-xs text-muted">
               <ShieldCheck size={14} className="mt-0.5 shrink-0" />
               Your key stays in this browser. It is sent only with your request, used once, never saved on Banter server.
@@ -166,13 +184,37 @@ export default function PromptPage() {
         {result && (
           <div className="space-y-3 rounded-2xl border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-5">
             <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-white">{result}</p>
-            {tip && <p className="text-sm text-muted">{tip}</p>}
+            {tip && <p className="text-sm text-muted"><b>Why:</b> {tip}</p>}
+            {source.startsWith('fallback') && <p className="text-xs text-amber-200">Your provider did not answer, so fallback answered.</p>}
             <button className="btn btn-ghost rounded-full px-5 py-2.5 text-sm" onClick={copyResult}>
               {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
         )}
       </div>
+
+      {saved.length > 0 && (
+        <div className="premium-card mt-6 space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-black text-white">Saved prompts</h2>
+            <button className="text-xs text-muted hover:text-white" onClick={() => { setSaved([]); try { localStorage.removeItem('banter-saved-prompts'); } catch { /* ignore */ } }}>Clear all</button>
+          </div>
+          <p className="text-xs text-muted">Saved only in this browser, never on Banter server. Why = why this wording works.</p>
+          {saved.map((s) => (
+            <div key={s.id} className="space-y-2 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
+              <p className="text-xs text-muted">{s.at} · {s.mode} · {s.source}</p>
+              <p className="text-sm text-white/60">You: {s.thought}</p>
+              <p className="whitespace-pre-wrap text-sm text-white">{s.result}</p>
+              {s.why && <p className="text-sm text-muted"><b>Why:</b> {s.why}</p>}
+              <div className="flex gap-2">
+                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => navigator.clipboard.writeText(s.result).catch(() => {})}>Copy</button>
+                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => { setThought(s.thought); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Reuse thought</button>
+                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => setSaved((prev) => { const next = prev.filter((x) => x.id !== s.id); try { localStorage.setItem('banter-saved-prompts', JSON.stringify(next)); } catch { /* ignore */ } return next; })}>Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </InfoPageShell>
   );
 }

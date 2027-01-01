@@ -19,6 +19,9 @@ export interface PromptInput {
   target: PromptTarget;
   language: 'auto' | 'hinglish' | 'hindi' | 'english';
   custom?: CustomProvider;
+  // If the custom provider fails, fall back to Banter AI / template
+  // instead of returning an error.
+  fallback?: boolean;
 }
 
 // SSRF guard for user-supplied provider URLs: https only, no private,
@@ -142,20 +145,26 @@ export async function makePrompt(input: PromptInput): Promise<PromptOutput> {
       const text = await callOpenAiLike(`${base}/chat/completions`, input.custom.apiKey, input.custom.model, sys, user);
       const parsed = text ? parseJson(text) : null;
       if (parsed) return { ...parsed, source: 'custom' };
-      return { result: '', tip: 'Your custom provider did not answer. Check base URL, API key and model name.', source: 'custom-error' };
+      if (!input.fallback) {
+        return { result: '', tip: 'Your custom provider did not answer. Check base URL, API key and model name.', source: 'custom-error' };
+      }
+      // fallback on: continue to Banter AI chain below
+    } else if (!input.fallback) {
+      return { result: '', tip: 'Custom provider URL is not allowed. Use an https OpenAI-compatible URL.', source: 'custom-error' };
     }
-    return { result: '', tip: 'Custom provider URL is not allowed. Use an https OpenAI-compatible URL.', source: 'custom-error' };
   }
   const attempts: Array<[string, () => Promise<string | null>]> = [
     ['gemini', () => callGemini(sys, user)],
     ['groq', () => callOpenAiLike('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, process.env.GROQ_MODEL || 'openai/gpt-oss-20b', sys, user)],
     ['openrouter', () => callOpenAiLike('https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL || 'openai/gpt-oss-20b:free', sys, user)],
   ];
+  const fellBack = !!(input.custom && input.fallback);
   for (const [source, fn] of attempts) {
     const text = await fn();
     if (!text) continue;
     const parsed = parseJson(text);
-    if (parsed) return { ...parsed, source };
+    if (parsed) return { ...parsed, source: fellBack ? `fallback-${source}` : source };
   }
-  return templateFallback(input);
+  const tpl = templateFallback(input);
+  return fellBack ? { ...tpl, source: 'fallback-template' } : tpl;
 }

@@ -21,6 +21,7 @@ const schema = z.object({
     apiKey: z.string().trim().min(8).max(300),
     model: z.string().trim().min(1).max(120),
   }).optional(),
+  fallback: z.boolean().default(true),
 });
 
 export async function POST(req: NextRequest) {
