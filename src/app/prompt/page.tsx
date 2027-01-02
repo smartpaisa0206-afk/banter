@@ -4,8 +4,9 @@ import { InfoPageShell } from '@/components/InfoPageShell';
 import { Sparkles, Copy, Check, KeyRound, ShieldCheck } from 'lucide-react';
 
 // Prompt Maker: one box, no login, nothing saved on the server.
-// Custom provider key stays in this browser (localStorage) and is sent
-// only with your request; the server uses it once and never stores it.
+// Custom provider key is sent only with your request and the server uses
+// it once and never stores it. It is kept in this browser only when the
+// user explicitly ticks "Remember my key on this device".
 
 const PRESETS = [
   { id: 'banter', label: 'Banter AI (free)', baseUrl: '', model: '' },
@@ -31,6 +32,7 @@ export default function PromptPage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState(true);
+  const [rememberKey, setRememberKey] = useState(false);
   const [source, setSource] = useState('');
   type Saved = { id: number; thought: string; result: string; why: string; mode: string; source: string; at: string };
   const [saved, setSaved] = useState<Saved[]>([]);
@@ -41,8 +43,16 @@ export default function PromptPage() {
       if (saved) {
         setPreset(saved.preset || 'banter');
         setBaseUrl(saved.baseUrl || '');
-        setApiKey(saved.apiKey || '');
         setModel(saved.model || '');
+        if (saved.rememberKey && saved.apiKey) {
+          setRememberKey(true);
+          setApiKey(saved.apiKey);
+        } else if (saved.apiKey) {
+          // Keys saved before the opt-in existed: remove the stored copy.
+          localStorage.setItem('banter-prompt-provider', JSON.stringify({
+            preset: saved.preset || 'banter', baseUrl: saved.baseUrl || '', model: saved.model || '',
+          }));
+        }
       }
     } catch { /* ignore */ }
     try { setSaved(JSON.parse(localStorage.getItem('banter-saved-prompts') || '[]')); } catch { /* ignore */ }
@@ -66,7 +76,9 @@ export default function PromptPage() {
       return;
     }
     try {
-      localStorage.setItem('banter-prompt-provider', JSON.stringify({ preset, baseUrl, apiKey, model }));
+      localStorage.setItem('banter-prompt-provider', JSON.stringify({
+        preset, baseUrl, model, rememberKey, ...(rememberKey ? { apiKey } : {}),
+      }));
     } catch { /* ignore */ }
     setBusy(true);
     try {
@@ -168,9 +180,23 @@ export default function PromptPage() {
               <input type="checkbox" checked={fallback} onChange={(e) => setFallback(e.target.checked)} />
               Fallback: if my provider fails, Banter AI answers instead of an error
             </label>
+            <label className="flex items-center gap-2 text-sm text-white/80">
+              <input type="checkbox" checked={rememberKey} onChange={(e) => {
+                setRememberKey(e.target.checked);
+                if (!e.target.checked) {
+                  try {
+                    const saved = JSON.parse(localStorage.getItem('banter-prompt-provider') || 'null');
+                    if (saved) localStorage.setItem('banter-prompt-provider', JSON.stringify({
+                      preset: saved.preset, baseUrl: saved.baseUrl, model: saved.model,
+                    }));
+                  } catch { /* ignore */ }
+                }
+              }} />
+              Remember my key on this device (off = key is never stored)
+            </label>
             <p className="flex items-start gap-2 text-xs text-muted">
               <ShieldCheck size={14} className="mt-0.5 shrink-0" />
-              Your key stays in this browser. It is sent only with your request, used once, never saved on Banter server.
+              Your key is sent only with your request, used once, never saved on Banter server. It stays on this device only if you tick remember above.
             </p>
           </div>
         )}
