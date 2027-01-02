@@ -1,8 +1,10 @@
 // Prompt Maker: rough thought (often Hinglish) -> one perfect, copy-paste
 // prompt for any AI, or one perfect message. Simple by design: no login,
-// nothing stored. Gemini first (stronger Hindi/Hinglish than the small
-// Groq model), then Groq, then OpenRouter, then a local template fallback
-// so the page always gives something usable.
+// nothing stored. Server provider order: Apinex first (free models, strong
+// Hindi/Hinglish), then any custom OpenAI-compatible provider, then Groq,
+// OpenRouter, Gemini, then a local template fallback so the page always
+// gives something usable. Set APINEX_API_KEY (optional APINEX_MODEL) or
+// BANTER_AI_BASE_URL + BANTER_AI_API_KEY + BANTER_AI_MODEL on the server.
 
 export type PromptMode = 'prompt' | 'message';
 export type PromptTarget = 'any' | 'chatgpt' | 'claude' | 'gemini' | 'video' | 'image';
@@ -154,6 +156,13 @@ export async function makePrompt(input: PromptInput): Promise<PromptOutput> {
     }
   }
   const attempts: Array<[string, () => Promise<string | null>]> = [
+    ['apinex', () => callOpenAiLike('https://api.apinex.bond/v1/chat/completions', process.env.APINEX_API_KEY, process.env.APINEX_MODEL || 'free/gemini-3.8-flash', sys, user)],
+    ['custom', () => {
+      const base = process.env.BANTER_AI_BASE_URL ? safeProviderUrl(process.env.BANTER_AI_BASE_URL) : null;
+      return base && process.env.BANTER_AI_MODEL
+        ? callOpenAiLike(`${base}/chat/completions`, process.env.BANTER_AI_API_KEY, process.env.BANTER_AI_MODEL, sys, user)
+        : Promise.resolve(null);
+    }],
     ['gemini', () => callGemini(sys, user)],
     ['groq', () => callOpenAiLike('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, process.env.GROQ_MODEL || 'openai/gpt-oss-20b', sys, user)],
     ['openrouter', () => callOpenAiLike('https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL || 'openai/gpt-oss-20b:free', sys, user)],

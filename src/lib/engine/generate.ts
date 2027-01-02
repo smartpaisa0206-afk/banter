@@ -104,7 +104,7 @@ async function safeFetch(
 
 function reasonText(source: Source, reason?: string): string | null {
   if (source === 'none')
-    return 'Template mode — no AI key set. Add an OpenRouter, Groq, or OpenAI key in .env to go live.';
+    return 'Template mode — no AI key set. Add APINEX_API_KEY or another provider key in .env to go live.';
   if (source === 'error') {
     if (reason === 'timeout') return 'The AI took too long — showing smart templates. Try again or switch on Hurry mode.';
     if (reason === 'network') return 'Could not reach the AI right now — showing smart templates instead.';
@@ -188,6 +188,42 @@ async function callLLM(
   format: string = 'chat',
 ): Promise<{ result: LLMResult | null; source: Source; reason?: string }> {
   const provider = process.env.LLM_PROVIDER;
+
+  async function callOpenAiCompatible(
+    label: string,
+    baseUrl: string | undefined,
+    apiKey: string | undefined,
+    model: string | undefined,
+  ): Promise<{ result: LLMResult | null; source: Source; reason?: string }> {
+    if (!apiKey) return { result: null, source: 'none', reason: `${label} key missing` };
+    if (!baseUrl || !model) return { result: null, source: 'none', reason: `${label} not configured` };
+    const res = await safeFetch(
+      `${baseUrl.replace(/\/+$/, '')}/chat/completions`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0.8,
+          max_tokens: 600,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+        }),
+      },
+      { timeoutMs: NORMAL_TIMEOUT, retries: 0 },
+    );
+    if (!res.ok) return { result: null, source: 'error', reason: `${label} ${res.status}` };
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    return { result: content ? parseJSON(content) : null, source: 'llm' };
+  }
+
+  const callApinex = () =>
+    callOpenAiCompatible('Apinex', 'https://api.apinex.bond/v1', process.env.APINEX_API_KEY, process.env.APINEX_MODEL || 'free/gemini-3.8-flash');
+  const callCustom = () =>
+    callOpenAiCompatible('Custom provider', process.env.BANTER_AI_BASE_URL, process.env.BANTER_AI_API_KEY, process.env.BANTER_AI_MODEL);
 
   async function callGroq(): Promise<{ result: LLMResult | null; source: Source; reason?: string }> {
     if (!process.env.GROQ_API_KEY) return { result: null, source: 'none', reason: 'Groq key missing' };
@@ -351,8 +387,14 @@ async function callLLM(
 
   try {
     const chain = provider === 'multi'
-      ? [callGroq, callOpenRouter, callGemini]
-      : provider === 'groq'
+      ? [callApinex, callCustom, callGroq, callOpenRouter, callGemini]
+      : provider === 'apinex'
+        ? [callApinex]
+        : provider === 'custom'
+          ? [callCustom]
+          : !provider && (process.env.APINEX_API_KEY || process.env.BANTER_AI_API_KEY)
+            ? [callApinex, callCustom]
+            : provider === 'groq'
         ? [callGroq]
         : provider === 'openrouter'
           ? [callOpenRouter]
@@ -479,6 +521,32 @@ async function streamLLM(
         return { text, source: 'llm' };
       }
       return { text: '', source, reason };
+    }
+    if ((provider === 'apinex' || provider === 'custom' || (!provider && (process.env.APINEX_API_KEY || process.env.BANTER_AI_API_KEY))) && (process.env.APINEX_API_KEY || process.env.BANTER_AI_API_KEY)) {
+      const useApinex = provider === 'apinex' || (!provider && !!process.env.APINEX_API_KEY);
+      const base = useApinex ? 'https://api.apinex.bond/v1' : (process.env.BANTER_AI_BASE_URL || '').replace(/\/+$/, '');
+      const key = useApinex ? process.env.APINEX_API_KEY : process.env.BANTER_AI_API_KEY;
+      const model = useApinex ? (process.env.APINEX_MODEL || 'free/gemini-3.8-flash') : process.env.BANTER_AI_MODEL;
+      if (base && key && model) {
+        const res = await common(
+          `${base}/chat/completions`,
+          {
+            model,
+            temperature: 0.9,
+            max_tokens: 600,
+            stream: true,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+          },
+          { Authorization: `Bearer ${key}` },
+        );
+        if (!res.ok) return { text: '', source: 'error', reason: `${useApinex ? 'Apinex' : 'Custom provider'} ${res.status}` };
+        const full = await readSSE(res, onDelta, (j) => j?.choices?.[0]?.delta?.content);
+        clearTimeout(timer);
+        return { text: full, source: 'llm' };
+      }
     }
     if (provider === 'groq' && process.env.GROQ_API_KEY) {
       const res = await common(
@@ -751,7 +819,10 @@ function forcedLanguageFromContext(context?: string): string | null {
 // ---------------------------------------------------------------------------
 export function llmReady(): boolean {
   const p = process.env.LLM_PROVIDER;
-  if (p === 'multi') return !!(process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY);
+  if (p === 'multi') return !!(process.env.APINEX_API_KEY || process.env.BANTER_AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY);
+  if (p === 'apinex') return !!process.env.APINEX_API_KEY;
+  if (p === 'custom') return !!(process.env.BANTER_AI_BASE_URL && process.env.BANTER_AI_API_KEY && process.env.BANTER_AI_MODEL);
+  if (!p) return !!(process.env.APINEX_API_KEY || process.env.BANTER_AI_API_KEY);
   if (p === 'openai') return !!process.env.OPENAI_API_KEY;
   if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY;
   if (p === 'groq') return !!process.env.GROQ_API_KEY;
