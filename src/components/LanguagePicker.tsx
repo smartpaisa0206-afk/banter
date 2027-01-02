@@ -13,7 +13,7 @@ export function LanguagePicker({ className = '' }: { className?: string }) {
           setOutputLang(e.target.value);
           setUiLang(e.target.value);
         }}
-        className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-xs text-white/90"
+        className="min-h-[44px] max-w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-sm text-white/90"
         aria-label="Language"
       >
         {UI_LANGUAGES.map((l) => (

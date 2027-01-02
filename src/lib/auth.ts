@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { db } from './db';
@@ -41,16 +42,23 @@ export async function userFromToken(token?: string) {
   if (!token) return null;
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const s = await db.query.sessions.findFirst({ where: eq(sessions.tokenHash, tokenHash) });
-  if (!s || s.expiresAt < Date.now()) return null;
+  if (!s) return null;
+  if (s.expiresAt < Date.now()) {
+    // Opportunistically delete the dead session row.
+    await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).catch(() => {});
+    return null;
+  }
   const u = await db.query.users.findFirst({ where: eq(users.id, s.userId) });
   if (!u || u.status === 'banned') return null;
   return u;
 }
 
-export async function getCurrentUser() {
+// cache(): layout + page + header-adjacent server components in one request
+// share a single session lookup instead of each hitting the DB.
+export const getCurrentUser = cache(async () => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return userFromToken(token);
-}
+});
 
 export async function sessionTokenFromCookies(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;

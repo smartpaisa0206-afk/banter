@@ -17,7 +17,7 @@ const links = [
 
 export function Footer() {
   return (
-    <footer className="relative mt-auto border-t border-white/8 py-12">
+    <footer className="relative mt-auto border-t border-white/8 py-10 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] sm:py-12">
       {/* Glow top border */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#7c5cff]/40 to-transparent" />
       
@@ -49,13 +49,13 @@ export function Footer() {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.15 }}
-          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+          className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"
         >
           {links.map((l) => (
             <Link
               key={l.to}
               href={l.to}
-              className="text-xs text-muted hover:text-white transition-colors duration-200"
+              className="inline-flex min-h-[44px] items-center px-2 text-sm text-muted hover:text-white transition-colors duration-200"
             >
               {l.label}
             </Link>

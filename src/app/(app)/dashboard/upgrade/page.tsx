@@ -25,7 +25,7 @@ export default async function Upgrade() {
         <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-[#4aa8ff]/20 blur-3xl" />
         <div className="relative max-w-2xl">
           <p className="chip mb-4">Simple pricing</p>
-          <h1 className="text-4xl font-black tracking-[-0.04em] sm:text-6xl">Start free. Upgrade when Banter becomes a habit.</h1>
+          <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-6xl">Start free. Upgrade when Banter becomes a habit.</h1>
           <p className="mt-3 text-base leading-relaxed text-muted">
             Free is for testing. Plus is for everyday replies. Pro is for people who use Banter across chats, work, and the keyboard.
           </p>

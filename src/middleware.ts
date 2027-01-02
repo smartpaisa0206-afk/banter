@@ -10,7 +10,9 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const hasSession = !!req.cookies.get(SESSION_COOKIE)?.value;
 
-  const res = NextResponse.next();
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-pathname', pathname);
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
 
   if (!hasSession && (pathname.startsWith('/dashboard') || pathname.startsWith('/admin'))) {
     const url = req.nextUrl.clone();
@@ -21,16 +23,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (hasSession && (pathname === '/login' || pathname === '/signup')) {
-    const url = req.nextUrl.clone();
-    url.pathname = '/dashboard';
-    url.search = '';
-    return NextResponse.redirect(url);
-  }
-
-  // Pass the resolved pathname to server components so layouts can rebuild a
-  // validated ?next= target when a session cookie turns out to be invalid.
-  res.headers.set('x-pathname', pathname);
+  // NOTE: do NOT bounce /login|/signup to /dashboard on cookie presence alone.
+  // An expired/invalid cookie would loop: middleware -> /dashboard -> layout
+  // verification fails -> /login -> middleware -> ... The login/signup server
+  // pages verify the session for real and redirect only when it is valid.
   return res;
 }
 

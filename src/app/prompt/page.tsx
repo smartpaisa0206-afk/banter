@@ -116,7 +116,7 @@ export default function PromptPage() {
   }
 
   const chip = (active: boolean) =>
-    `rounded-full px-4 py-2 text-sm font-semibold transition ${active ? 'bg-[#7c5cff] text-white' : 'bg-white/5 text-white/65 hover:bg-white/10'}`;
+    `min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition ${active ? 'bg-[#7c5cff] text-white' : 'bg-white/5 text-white/65 hover:bg-white/10'}`;
   const field = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#7c5cff]/60';
 
   return (
@@ -125,14 +125,17 @@ export default function PromptPage() {
       title="Rough thought in. Perfect prompt out."
       description="You do not need perfect English or Hindi. Write like you think, Hinglish is fine. Banter makes the prompt, you paste it in ChatGPT, Claude, Gemini, anywhere. No login. Saved only in your browser, never on the server."
     >
-      <div className="premium-card space-y-5 p-6">
+      <div className="premium-card space-y-5 p-4 sm:p-6">
         <div className="flex flex-wrap gap-2">
-          <button className={chip(mode === 'prompt')} onClick={() => setMode('prompt')}>Make a prompt</button>
-          <button className={chip(mode === 'message')} onClick={() => setMode('message')}>Make a message</button>
+          <button type="button" aria-pressed={mode === 'prompt'} className={chip(mode === 'prompt')} onClick={() => setMode('prompt')}>Make a prompt</button>
+          <button type="button" aria-pressed={mode === 'message'} className={chip(mode === 'message')} onClick={() => setMode('message')}>Make a message</button>
         </div>
 
+        <label className="sr-only" htmlFor="prompt-thought">Your rough thought</label>
         <textarea
-          className={`${field} min-h-32 resize-y text-base`}
+          id="prompt-thought"
+          rows={5}
+          className={`${field} min-h-32 resize-y text-base leading-relaxed`}
           placeholder={mode === 'prompt'
             ? 'Example: mujhe apni shop ke liye instagram caption chahiye, sale hai 50% off, hindi english mix me funny style'
             : 'Example: use bolna hai ki mai naraz nahi hu bas thaka hua tha, kal baat karte hai pyaar se'}
@@ -173,15 +176,15 @@ export default function PromptPage() {
         {preset !== 'banter' && (
           <div className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
             <p className="flex items-center gap-2 text-sm font-bold text-white"><KeyRound size={16} /> Your own provider</p>
-            <input className={field} placeholder="Base URL, e.g. https://api.openai.com/v1" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
-            <input className={field} placeholder="API key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
-            <input className={field} placeholder="Model name, e.g. gpt-4o-mini" value={model} onChange={(e) => setModel(e.target.value)} />
-            <label className="flex items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" checked={fallback} onChange={(e) => setFallback(e.target.checked)} />
+            <label className="block"><span className="sr-only">Base URL</span><input className={field} inputMode="url" autoComplete="off" placeholder="Base URL, e.g. https://api.openai.com/v1" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} /></label>
+            <label className="block"><span className="sr-only">API key</span><input className={field} placeholder="API key" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} /></label>
+            <label className="block"><span className="sr-only">Model name</span><input className={field} autoComplete="off" placeholder="Model name, e.g. gpt-4o-mini" value={model} onChange={(e) => setModel(e.target.value)} /></label>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-white/80">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={fallback} onChange={(e) => setFallback(e.target.checked)} />
               Fallback: if my provider fails, Banter AI answers instead of an error
             </label>
-            <label className="flex items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" checked={rememberKey} onChange={(e) => {
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-white/80">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={rememberKey} onChange={(e) => {
                 setRememberKey(e.target.checked);
                 if (!e.target.checked) {
                   try {
@@ -201,18 +204,18 @@ export default function PromptPage() {
           </div>
         )}
 
-        {error && <p className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
+        {error && <p role="alert" className="break-words rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
 
-        <button className="btn btn-premium w-full rounded-full px-6 py-4 text-base disabled:opacity-60" onClick={run} disabled={busy}>
+        <button type="button" className="btn btn-premium min-h-[52px] w-full rounded-full px-6 py-4 text-base disabled:opacity-60" onClick={run} disabled={busy} aria-busy={busy}>
           <Sparkles size={16} /> {busy ? 'Making it perfect…' : mode === 'prompt' ? 'Make my prompt' : 'Make my message'}
         </button>
 
         {result && (
-          <div className="space-y-3 rounded-2xl border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-5">
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-white">{result}</p>
+          <div aria-live="polite" className="space-y-3 rounded-2xl border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-4 sm:p-5">
+            <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-white">{result}</p>
             {tip && <p className="text-sm text-muted"><b>Why:</b> {tip}</p>}
             {source.startsWith('fallback') && <p className="text-xs text-amber-200">Your provider did not answer, so fallback answered.</p>}
-            <button className="btn btn-ghost rounded-full px-5 py-2.5 text-sm" onClick={copyResult}>
+            <button type="button" aria-live="polite" className="btn btn-ghost min-h-[44px] rounded-full px-5 py-2.5 text-sm" onClick={copyResult}>
               {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
@@ -220,22 +223,22 @@ export default function PromptPage() {
       </div>
 
       {saved.length > 0 && (
-        <div className="premium-card mt-6 space-y-4 p-6">
+        <div className="premium-card mt-6 space-y-4 p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-black text-white">Saved prompts</h2>
-            <button className="text-xs text-muted hover:text-white" onClick={() => { setSaved([]); try { localStorage.removeItem('banter-saved-prompts'); } catch { /* ignore */ } }}>Clear all</button>
+            <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-sm text-muted hover:text-white" onClick={() => { setSaved([]); try { localStorage.removeItem('banter-saved-prompts'); } catch { /* ignore */ } }}>Clear all</button>
           </div>
           <p className="text-xs text-muted">Saved only in this browser, never on Banter server. Why = why this wording works.</p>
           {saved.map((s) => (
             <div key={s.id} className="space-y-2 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
               <p className="text-xs text-muted">{s.at} · {s.mode} · {s.source}</p>
-              <p className="text-sm text-white/60">You: {s.thought}</p>
-              <p className="whitespace-pre-wrap text-sm text-white">{s.result}</p>
+              <p className="break-words text-sm text-white/60">You: {s.thought}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-white">{s.result}</p>
               {s.why && <p className="text-sm text-muted"><b>Why:</b> {s.why}</p>}
-              <div className="flex gap-2">
-                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => navigator.clipboard.writeText(s.result).catch(() => {})}>Copy</button>
-                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => { setThought(s.thought); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Reuse thought</button>
-                <button className="btn btn-ghost rounded-full px-4 py-1.5 text-xs" onClick={() => setSaved((prev) => { const next = prev.filter((x) => x.id !== s.id); try { localStorage.setItem('banter-saved-prompts', JSON.stringify(next)); } catch { /* ignore */ } return next; })}>Delete</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-ghost min-h-[44px] rounded-full px-4 py-1.5 text-xs" onClick={() => navigator.clipboard.writeText(s.result).catch(() => {})}>Copy</button>
+                <button type="button" className="btn btn-ghost min-h-[44px] rounded-full px-4 py-1.5 text-xs" onClick={() => { setThought(s.thought); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Reuse thought</button>
+                <button type="button" className="btn btn-ghost min-h-[44px] rounded-full px-4 py-1.5 text-xs" onClick={() => setSaved((prev) => { const next = prev.filter((x) => x.id !== s.id); try { localStorage.setItem('banter-saved-prompts', JSON.stringify(next)); } catch { /* ignore */ } return next; })}>Delete</button>
               </div>
             </div>
           ))}

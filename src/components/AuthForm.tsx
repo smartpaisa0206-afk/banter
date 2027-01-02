@@ -48,7 +48,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     const dest = safeNext();
     setSuccess(true);
     setTimeout(() => {
-      router.push(dest);
+      // replace (not push) so Back does not return to the login form, and
+      // refresh after navigation so server components re-read the new cookie.
+      router.replace(dest);
       router.refresh();
     }, 900);
   }
@@ -112,7 +114,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const submitHandler = tab === 'password' ? submitPassword : otpSent ? verifyOtp : sendOtp;
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-5">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-8 sm:p-5">
       {/* BG orbs */}
       <div className="orb pointer-events-none -left-40 -top-40 h-[500px] w-[500px] bg-[#7c5cff]/15" />
       <div className="orb pointer-events-none -right-32 bottom-0 h-[400px] w-[400px] bg-[#4aa8ff]/12" style={{ animationDelay: '5s' }} />
@@ -130,7 +132,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </Link>
         </div>
 
-        <div className="premium-card p-7">
+        <div className="premium-card p-5 sm:p-7">
           {/* Success state */}
           <AnimatePresence>
             {success && (
@@ -174,7 +176,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+                    role="alert" className="mb-4 break-words rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
                   >
                     {err}
                   </motion.p>
@@ -189,13 +191,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               )}
 
               {/* Tab toggle */}
-              <div className="mb-5 flex gap-1.5 rounded-xl border border-white/8 bg-white/[0.03] p-1">
+              <div role="tablist" aria-label="Sign-in method" className="mb-5 flex gap-1.5 rounded-xl border border-white/8 bg-white/[0.03] p-1">
                 {(['password', 'otp'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
+                    role="tab"
+                    aria-selected={tab === t}
                     onClick={() => { setTab(t); setErr(''); setOtpSent(false); setDevCode(undefined); }}
-                    className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${
+                    className={`min-h-[44px] flex-1 rounded-lg px-2 py-2 text-sm font-medium transition-all ${
                       tab === t ? 'bg-[#7c5cff] text-white shadow-glow' : 'text-white/55 hover:text-white'
                     }`}
                   >
@@ -207,11 +211,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               <form onSubmit={submitHandler} className="space-y-4">
                 {/* Email */}
                 <div>
-                  <label className="label">Email</label>
+                  <label className="label" htmlFor="auth-email">Email</label>
                   <div className="relative">
-                    <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                    <Mail size={15} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                     <input
-                      className="input pl-10"
+                      id="auth-email"
+                      name="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      className="input !pl-10"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -231,11 +239,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <label className="label">Password</label>
+                      <label className="label" htmlFor="auth-password">Password</label>
                       <div className="relative">
-                        <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                        <Lock size={15} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                         <input
-                          className="input pl-10 pr-10"
+                          id="auth-password"
+                          name="password"
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          className="input !pl-10 !pr-12"
                           type={showPass ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
@@ -247,7 +258,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                           type="button"
                           onClick={() => setShowPass((v) => !v)}
                           aria-label={showPass ? 'Hide password' : 'Show password'}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-white"
+                          className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-white"
                         >
                           {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
@@ -261,11 +272,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                       exit={{ opacity: 0, height: 0 }}
                     >
                       <p className="mb-3 rounded-xl border border-[#4aa8ff]/25 bg-[#4aa8ff]/8 px-3 py-2.5 text-xs text-[#9fd0ff]">
-                        We sent a 6-digit code to <strong>{email}</strong>. Enter it below.
+                        We sent a 6-digit code to <strong className="break-all">{email}</strong>. Enter it below.
                       </p>
-                      <label className="label">6-digit code</label>
+                      <label className="label" htmlFor="auth-code">6-digit code</label>
                       <input
-                        className="input text-center text-lg font-bold tracking-[0.6em]"
+                        id="auth-code"
+                        name="code"
+                        autoComplete="one-time-code"
+                        className="input text-center text-lg font-bold tracking-[0.35em] sm:tracking-[0.6em]"
                         inputMode="numeric"
                         value={code}
                         onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -273,7 +287,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
                         maxLength={6}
                         required
                       />
-                      <button type="button" onClick={sendOtp} className="mt-2 text-xs text-[#a78bfa] underline transition-colors hover:text-white">
+                      <button type="button" onClick={sendOtp} className="mt-1 inline-flex min-h-[44px] items-center text-sm text-[#a78bfa] underline transition-colors hover:text-white">
                         Resend code
                       </button>
                     </motion.div>
@@ -335,11 +349,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               <p className="mt-5 text-center text-xs text-muted">
                 {mode === 'login' ? (
                   <>Don&apos;t have an account?{' '}
-                    <Link href="/signup" className="text-[#a78bfa] underline transition-colors hover:text-white">Sign up free</Link>
+                    <Link href={`/signup${nextQuery}`} className="text-[#a78bfa] underline transition-colors hover:text-white">Sign up free</Link>
                   </>
                 ) : (
                   <>Already have an account?{' '}
-                    <Link href="/login" className="text-[#a78bfa] underline transition-colors hover:text-white">Log in</Link>
+                    <Link href={`/login${nextQuery}`} className="text-[#a78bfa] underline transition-colors hover:text-white">Log in</Link>
                   </>
                 )}
               </p>

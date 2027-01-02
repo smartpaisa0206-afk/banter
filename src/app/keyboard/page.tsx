@@ -45,7 +45,7 @@ export default function KeyboardPage() {
         <ul className="space-y-3">{features.map((f, i) => <motion.li key={i} initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="flex items-start gap-2.5 text-sm text-white/80"><Check size={15} className="mt-0.5 shrink-0 text-emerald-400" />{f}</motion.li>)}</ul>
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-8 text-center">
+      <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#7c5cff]/30 bg-[#7c5cff]/8 p-5 text-center sm:p-8">
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#4aa8ff] shadow-glow"><Keyboard size={24} className="text-white" /></div>
         <h3 className="text-xl font-black text-white">Download Banter Keyboard</h3>
         <p className="max-w-sm text-sm text-muted">You must be logged in before downloading the beta APK.</p>

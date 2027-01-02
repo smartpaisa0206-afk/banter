@@ -31,7 +31,7 @@ export default function FeedbackPage() {
 
   if (done) {
     return (
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mx-auto max-w-xl space-y-4 p-8 text-center">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mx-auto max-w-xl space-y-4 p-5 text-center sm:p-8">
         <CheckCircle2 size={44} className="mx-auto text-emerald-400" />
         <h1 className="text-3xl font-black tracking-[-0.04em]">Got it. We’ll use this to improve Banter.</h1>
         <p className="text-sm text-muted">Real bugs and bad replies are the fastest way to make the keyboard better.</p>
@@ -44,7 +44,7 @@ export default function FeedbackPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <section className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-7">
         <p className="chip mb-4"><MessageSquare size={13} /> Feedback</p>
-        <h1 className="text-4xl font-black tracking-[-0.04em]">Show us the moment it failed.</h1>
+        <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Show us the moment it failed.</h1>
         <p className="mt-2 text-muted">Send the typed text, the app you tested in, and what looked wrong. Screenshots help most.</p>
       </section>
 

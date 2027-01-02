@@ -22,7 +22,7 @@ export default async function History() {
       <div className="space-y-6">
         <section className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-7">
           <p className="chip mb-4"><HistoryIcon size={13} /> History</p>
-          <h1 className="text-4xl font-black tracking-[-0.04em]">Never lose a good reply again.</h1>
+          <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Never lose a good reply again.</h1>
           <p className="mt-2 text-muted">History saves your generated messages when you upgrade.</p>
         </section>
         <div className="rounded-[2rem] border border-[#4aa8ff]/30 bg-[#4aa8ff]/10 p-7 text-center">
@@ -48,11 +48,11 @@ export default async function History() {
     <div className="space-y-6">
       <section className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-7">
         <p className="chip mb-4"><HistoryIcon size={13} /> History</p>
-        <h1 className="text-4xl font-black tracking-[-0.04em]">Your past saves, ready again.</h1>
+        <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Your past saves, ready again.</h1>
         <p className="mt-2 text-muted">Copy an old reply, reuse a work mail, or learn what worked.</p>
       </section>
       {items.length === 0 ? (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-8 text-center text-muted">Nothing yet — generate your first message and it will appear here.</div>
+        <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-5 text-center text-muted sm:p-8">Nothing yet — generate your first message and it will appear here.</div>
       ) : (
         <div className="space-y-4">
           {items.map((it) => {

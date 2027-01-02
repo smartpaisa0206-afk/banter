@@ -8,7 +8,7 @@ import { CursorEffects } from './CursorEffects';
 import {
   ArrowRight, ShieldCheck, Zap, Check, Keyboard, WandSparkles,
   Lock, MessageCircle, Briefcase, Sparkles, Star, Users, Globe,
-  ChevronDown, MessageSquare, Heart, Send, Wand2, Layers,
+  ChevronDown, MessageSquare, Heart, Send, Wand2, Layers, Menu, X,
 } from 'lucide-react';
 
 const examples = [
@@ -154,6 +154,9 @@ function PhoneDemo() {
           {examples.map((_, i) => (
             <button
               key={i}
+              type="button"
+              aria-label={`Show example ${i + 1}`}
+              aria-current={i === idx}
               onClick={() => setIdx(i)}
               className={`h-1 rounded-full transition-all duration-300 ${i === idx ? 'w-6 bg-[#a78bfa]' : 'w-3 bg-white/20 hover:bg-white/40'}`}
             />
@@ -178,13 +181,14 @@ function ScrollIndicator() {
 }
 
 export function Landing() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 60]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
   return (
-    <div className="premium-shell flex min-h-screen flex-col overflow-hidden">
+    <div className="premium-shell flex min-h-dvh flex-col overflow-hidden">
       <CursorEffects />
 
       {/* ===== NAVBAR ===== */}
@@ -194,7 +198,7 @@ export function Landing() {
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className="sticky top-0 z-50 border-b border-white/8 bg-[#0b0b12]/80 backdrop-blur-2xl"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5">
           <Link href="/">
             <Logo />
           </Link>
@@ -226,18 +230,47 @@ export function Landing() {
               <Sparkles size={14} />
               Try free
             </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls="landing-mobile-nav"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/85 md:hidden"
+            >
+              {menuOpen ? <X size={19} /> : <Menu size={19} />}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <nav id="landing-mobile-nav" aria-label="Site" className="border-t border-white/8 px-4 py-3 md:hidden">
+            <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2">
+              {[
+                { to: '/prompt', label: 'Prompt Maker' },
+                { to: '/examples', label: 'Examples' },
+                { to: '/methods', label: 'How it works' },
+                { to: '/keyboard', label: 'Keyboard' },
+                { to: '/articles', label: 'Articles' },
+                { to: '/login', label: 'Log in' },
+              ].map((l) => (
+                <Link key={l.to} href={l.to} onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5 text-sm font-medium text-white/80">
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
       </motion.header>
 
       {/* ===== HERO ===== */}
-      <section ref={heroRef} className="relative flex min-h-[95vh] flex-col items-center justify-center overflow-hidden px-5 pt-16 pb-24 text-center">
+      <section ref={heroRef} className="relative flex min-h-[92dvh] flex-col items-center justify-center overflow-hidden px-4 pt-12 pb-20 text-center sm:px-5 sm:pt-16 sm:pb-24">
         {/* Background orbs */}
         <div className="orb h-[500px] w-[500px] bg-[#7c5cff]/20 -top-20 -left-40" style={{ animationDelay: '0s' }} />
         <div className="orb h-[400px] w-[400px] bg-[#4aa8ff]/15 top-1/3 -right-32" style={{ animationDelay: '4s' }} />
         <div className="orb h-[350px] w-[350px] bg-[#e9c46a]/10 bottom-10 left-1/3" style={{ animationDelay: '8s' }} />
 
-        <motion.div style={{ y: heroY, opacity: heroOpacity }} className="relative z-10 mx-auto max-w-5xl">
+        <motion.div style={{ y: heroY, opacity: heroOpacity }} className="relative z-10 mx-auto w-full min-w-0 max-w-5xl">
           {/* Badge */}
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
@@ -255,7 +288,7 @@ export function Landing() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="text-5xl font-black leading-[0.92] tracking-[-0.055em] text-white sm:text-6xl md:text-7xl lg:text-8xl"
+            className="text-4xl font-black leading-[0.98] tracking-[-0.045em] text-white min-[400px]:text-5xl sm:text-6xl md:text-7xl lg:text-8xl"
           >
             Say the right thing
             <br />
@@ -267,7 +300,7 @@ export function Landing() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.35 }}
-            className="mt-6 max-w-2xl mx-auto text-lg leading-relaxed text-muted sm:text-xl"
+            className="mt-6 max-w-2xl mx-auto text-base leading-relaxed text-muted sm:text-xl"
           >
             Banter rewrites your rough drafts into ready-to-send messages — for flirting, apologizing, pitching, or just checking in. Every relationship, not just dating. In seconds.
           </motion.p>
@@ -277,7 +310,7 @@ export function Landing() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.45 }}
-            className="mt-6 overflow-hidden"
+            className="mt-6 w-full overflow-hidden"
           >
             <div className="flex gap-2" style={{ width: 'max-content', animation: 'marquee 28s linear infinite' }}>
               {[...tags, ...tags].map((tag, i) => (
@@ -308,7 +341,7 @@ export function Landing() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.7 }}
-            className="mt-8 flex items-center justify-center gap-6 text-sm text-muted"
+            className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted"
           >
             <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> Free forever plan</span>
             <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> No credit card</span>
@@ -328,8 +361,8 @@ export function Landing() {
       </section>
 
       {/* ===== PHONE DEMO ===== */}
-      <section className="relative mx-auto max-w-7xl px-5 py-24">
-        <div className="grid items-center gap-16 lg:grid-cols-2">
+      <section className="relative mx-auto max-w-7xl px-4 py-16 sm:px-5 sm:py-24">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           {/* Left text */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
@@ -338,7 +371,7 @@ export function Landing() {
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
             <p className="kicker">How it works</p>
-            <h2 className="mt-3 text-4xl font-black leading-[0.95] tracking-[-0.045em] text-white sm:text-5xl">
+            <h2 className="mt-3 text-3xl font-black leading-[1.02] tracking-[-0.045em] text-white sm:text-5xl">
               Rough thought.
               <br />
               <span className="gradient-text">Magic tap.</span>
@@ -387,7 +420,7 @@ export function Landing() {
       </section>
 
       {/* ===== STATS ===== */}
-      <section className="relative py-20 border-y border-white/8">
+      <section className="relative py-14 border-y border-white/8 sm:py-20">
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#7c5cff]/5 to-transparent pointer-events-none" />
         <motion.div
           variants={container}
@@ -413,15 +446,15 @@ export function Landing() {
       </section>
 
       {/* ===== FEATURES ===== */}
-      <section className="mx-auto max-w-7xl px-5 py-24">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-5 sm:py-24">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-16 text-center"
+          className="mb-10 text-center sm:mb-16"
         >
           <p className="kicker">Everything you need</p>
-          <h2 className="mt-3 text-4xl font-black tracking-[-0.045em] text-white sm:text-5xl">
+          <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] text-white sm:text-5xl">
             Built for real <span className="gradient-text">conversations</span>
           </h2>
           <p className="mt-4 text-muted max-w-xl mx-auto">Not just AI completions. Banter understands context, relationships, and tone — so you always sound like the best version of yourself.</p>
@@ -455,7 +488,7 @@ export function Landing() {
       </section>
 
       {/* ===== MODES SECTION ===== */}
-      <section className="relative overflow-hidden py-24 border-y border-white/8">
+      <section className="relative overflow-hidden py-16 border-y border-white/8 sm:py-24">
         <div className="orb h-[400px] w-[400px] bg-[#4aa8ff]/12 -top-20 right-0 pointer-events-none" />
         <div className="mx-auto max-w-7xl px-5">
           <div className="grid items-center gap-12 lg:grid-cols-2">
@@ -465,7 +498,7 @@ export function Landing() {
               viewport={{ once: true }}
             >
               <p className="kicker">Two modes, one app</p>
-              <h2 className="mt-3 text-4xl font-black tracking-[-0.045em] text-white sm:text-5xl">
+              <h2 className="mt-3 text-3xl font-black tracking-[-0.045em] text-white sm:text-5xl">
                 Personal or <span className="gradient-text">Professional</span>
               </h2>
               <p className="mt-4 text-lg text-muted leading-relaxed">
@@ -507,7 +540,7 @@ export function Landing() {
       </section>
 
       {/* ===== CTA SECTION ===== */}
-      <section className="relative overflow-hidden px-5 py-28">
+      <section className="relative overflow-hidden px-4 py-16 sm:px-5 sm:py-28">
         <div className="orb h-[600px] w-[600px] bg-[#7c5cff]/20 -top-32 left-1/2 -translate-x-1/2 pointer-events-none" />
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -516,7 +549,7 @@ export function Landing() {
           transition={{ duration: 0.7 }}
           className="relative mx-auto max-w-3xl text-center"
         >
-          <div className="aurora-card p-12">
+          <div className="aurora-card p-6 sm:p-12">
             <motion.div
               animate={{ rotate: 360 }}
               transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
@@ -524,7 +557,7 @@ export function Landing() {
             >
               <WandSparkles size={28} className="text-white" />
             </motion.div>
-            <h2 className="text-4xl font-black tracking-[-0.045em] text-white sm:text-5xl">
+            <h2 className="text-3xl font-black tracking-[-0.045em] text-white sm:text-5xl">
               Start communicating <span className="gradient-text">better</span>
             </h2>
             <p className="mt-4 text-lg text-muted max-w-lg mx-auto">

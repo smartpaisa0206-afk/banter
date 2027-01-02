@@ -22,7 +22,7 @@ export default async function Saved() {
       <div className="space-y-6">
         <section className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-7">
           <p className="chip mb-4"><Bookmark size={13} /> Saved</p>
-          <h1 className="text-4xl font-black tracking-[-0.04em]">Save the replies worth keeping.</h1>
+          <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Save the replies worth keeping.</h1>
           <p className="mt-2 text-muted">Saved messages are available on Plus and Pro.</p>
         </section>
         <div className="rounded-[2rem] border border-[#4aa8ff]/30 bg-[#4aa8ff]/10 p-7 text-center">
@@ -44,11 +44,11 @@ export default async function Saved() {
     <div className="space-y-6">
       <section className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-7">
         <p className="chip mb-4"><Bookmark size={13} /> Saved</p>
-        <h1 className="text-4xl font-black tracking-[-0.04em]">Your best lines, saved.</h1>
+        <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Your best lines, saved.</h1>
         <p className="mt-2 text-muted">Messages you save from Banter appear here for quick reuse.</p>
       </section>
       {items.length === 0 ? (
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-8 text-center text-muted">No saved messages yet. Generate a reply, then tap Save.</div>
+        <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-5 text-center text-muted sm:p-8">No saved messages yet. Generate a reply, then tap Save.</div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">{items.map((it) => <SavedItem key={it.id} id={it.id} title={it.title} content={it.content} />)}</div>
       )}

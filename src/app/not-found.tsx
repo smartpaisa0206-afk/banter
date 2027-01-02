@@ -4,7 +4,7 @@ import { ArrowRight, Home, Sparkles } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-8 text-center">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden p-8 text-center">
       <div className="orb pointer-events-none -top-20 left-1/2 h-[400px] w-[400px] -translate-x-1/2 bg-[#7c5cff]/15" />
 
       <div className="relative z-10">

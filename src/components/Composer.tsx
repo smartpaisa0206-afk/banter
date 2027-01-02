@@ -33,7 +33,7 @@ function SaveButton({ text }: { text: string }) {
             setTimeout(() => setHint(null), 5000);
           }
         }}
-        className="btn-ghost px-3 py-1.5 text-xs"
+        className="btn-ghost min-h-[44px] px-3 py-1.5 text-xs"
       >
         <Save size={14} /> {saved ? 'Saved' : 'Save'}
       </button>
@@ -345,7 +345,7 @@ export function Composer() {
       >
         <div className="min-w-0">
           <p className="kicker mb-2">Banter composer</p>
-          <h1 className="headline-balance text-4xl font-black tracking-[-0.04em]">What do you need to say?</h1>
+          <h1 className="headline-balance text-3xl font-black tracking-[-0.04em] sm:text-4xl">What do you need to say?</h1>
           <p className="mt-2 max-w-xl text-sm text-muted">
             Type the messy version first. Banter turns it into something clear, human, and sendable.
           </p>
@@ -370,7 +370,7 @@ export function Composer() {
           <button
             key={label}
             onClick={() => setContext(value)}
-            className="w-[180px] shrink-0 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-left text-sm transition hover:border-[#4aa8ff]/40 hover:bg-white/[0.07] sm:w-auto"
+            className="min-h-[52px] w-[160px] shrink-0 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 text-left text-sm transition hover:border-[#4aa8ff]/40 hover:bg-white/[0.07] sm:w-auto"
           >
             <span className="block text-xs uppercase tracking-[0.18em] text-[#9fd0ff]">{label}</span>
             <span className="mt-1 block truncate text-white/80">{value}</span>
@@ -382,13 +382,14 @@ export function Composer() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, delay: 0.05 }}
-        className="premium-card space-y-4 rounded-[2rem] p-5"
+        className="premium-card space-y-4 rounded-[1.5rem] p-4 sm:rounded-[2rem] sm:p-5"
       >
         <div>
           <label className="label">Writing mode</label>
           <div className="grid grid-cols-2 gap-2 rounded-3xl border border-white/10 bg-black/20 p-2">
             <button
               type="button"
+              aria-pressed={mode === 'personal'}
               onClick={() => setMode('personal')}
               className={`mode-pill ${mode === 'personal' ? 'mode-pill-active' : 'hover:bg-white/10'}`}
             >
@@ -396,6 +397,7 @@ export function Composer() {
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'office'}
               onClick={() => setMode('office')}
               className={`mode-pill ${mode === 'office' ? 'mode-pill-active' : 'hover:bg-white/10'}`}
             >
@@ -442,9 +444,10 @@ export function Composer() {
 
         <div className="flex flex-wrap items-center gap-4">
           <div>
-            <label className="label">{t('label_length')}</label>
+            <label className="label" htmlFor="composer-length">{t('label_length')}</label>
             <select
-              className="input w-auto"
+              id="composer-length"
+              className="input min-h-[48px] w-auto"
               value={length}
               onChange={(e) => setLength(e.target.value as 'short' | 'medium' | 'long')}
             >
@@ -453,7 +456,7 @@ export function Composer() {
               <option value="long">{t('len_long')}</option>
             </select>
           </div>
-          <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-sm text-white/80">
+          <label className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-white/80">
             <input
               type="checkbox"
               checked={hurry}
@@ -465,9 +468,12 @@ export function Composer() {
         </div>
 
         <div>
-          <label className="label">{t('label_context')}</label>
+          <label className="label" htmlFor="composer-context">{t('label_context')}</label>
           <textarea
-            className="input min-h-[90px] resize-y"
+            id="composer-context"
+            rows={4}
+            maxLength={4000}
+            className="input min-h-[110px] resize-y leading-relaxed"
             value={context}
             onChange={(e) => setContext(e.target.value)}
             placeholder={contextPh}
@@ -498,7 +504,7 @@ export function Composer() {
         <button
           onClick={generateStream}
           disabled={streaming || officeLocked}
-          className={`btn-premium w-full py-3 ${pulse ? 'animate-pulse-brand' : ''}`}
+          className={`btn-premium min-h-[52px] w-full py-3 text-base ${pulse ? 'animate-pulse-brand' : ''}`}
         >
           {streaming ? (
             <>
@@ -521,7 +527,7 @@ export function Composer() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              className="flex items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+              role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
             >
               <span className="flex items-center gap-2">
                 <AlertTriangle size={16} /> {error}
@@ -538,7 +544,7 @@ export function Composer() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              className="flex items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+              role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
             >
               <span className="flex items-center gap-2">
                 <AlertTriangle size={16} /> {t('limit_hit')}
@@ -612,7 +618,7 @@ export function Composer() {
 
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{t('result')}</h2>
-              <button onClick={generateStream} disabled={streaming} className="btn-ghost px-3 py-1.5 text-xs">
+              <button onClick={generateStream} disabled={streaming} className="btn-ghost min-h-[44px] px-3 py-1.5 text-xs">
                 <RefreshCw size={13} className={streaming ? 'animate-spin' : ''} /> {t('regenerate')}
               </button>
             </div>
@@ -639,7 +645,7 @@ export function Composer() {
                 <div>
                   <label className="label">Body</label>
                   <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                    <p className="whitespace-pre-wrap text-sm">{live.body}</p>
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{live.body}</p>
                   </div>
                   <div className="mt-2 flex gap-2">
                     <CopyButton text={`Subject: ${live.subject}\n\n${live.body}`} />
@@ -672,7 +678,7 @@ export function Composer() {
                           : 'border-l-2 border-l-brand/60'
                     }`}
                   >
-                    <p className="whitespace-pre-wrap text-sm">{v}</p>
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{v}</p>
                     <div className="mt-2 flex gap-2">
                       <CopyButton text={v} />
                       <SaveButton text={v} />
@@ -735,9 +741,9 @@ export function Composer() {
             <motion.div
               initial={{ scale: 0.95, y: 10 }}
               animate={{ scale: 1, y: 0 }}
-              className="card max-w-md space-y-4 p-6 text-center"
+              role="dialog" aria-modal="true" aria-labelledby="ack-title" className="card max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-4 p-5 text-center sm:p-6"
             >
-              <h2 className="text-xl font-semibold">You&apos;re in control</h2>
+              <h2 id="ack-title" className="text-xl font-semibold">You&apos;re in control</h2>
               <p className="text-sm text-white/80">
                 Banter is still in active development. AI suggestions can be imperfect, occasionally off,
                 or not right for your situation. You&apos;re always responsible for what you actually send —
@@ -762,7 +768,7 @@ export function Composer() {
                   }
                   setAcked(true);
                 }}
-                className="btn-premium w-full py-2.5 disabled:opacity-50"
+                className="btn-premium min-h-[48px] w-full py-2.5 disabled:opacity-50"
               >
                 Start using Banter
               </button>

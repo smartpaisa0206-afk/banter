@@ -19,6 +19,7 @@ const navLinks = [
 ];
 
 const toolLinks = [
+  { to: '/prompt', label: 'Prompt Maker', icon: <Sparkles size={15} /> },
   { to: '/keyboard', label: 'Keyboard beta', icon: <Keyboard size={15} /> },
   { to: '/examples', label: 'Examples', icon: <BookOpen size={15} /> },
   { to: '/articles', label: 'Articles', icon: <FileText size={15} /> },
@@ -35,8 +36,19 @@ export function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  // Close menus on navigation / Escape so they never cover the new page.
+  useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);
   useEffect(() => {
-    fetch('/api/me')
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setMenuOpen(false); setProfileOpen(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    fetch('/api/me', { signal: ac.signal })
       .then((r) => r.json())
       .then((d) => {
         if (d.user) {
@@ -47,16 +59,19 @@ export function AppHeader() {
         }
       })
       .catch(() => {});
+    return () => ac.abort();
   }, []);
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch { /* still leave */ }
+    setMenuOpen(false);
+    setProfileOpen(false);
+    router.replace('/login');
     router.refresh();
   }
 
   const plus = role === 'premium' || role === 'admin' || role === 'basic';
-  const isActive = (path: string) => pathname === path;
+  const isActive = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(path + '/'));
   const displayName = email ? email.split('@')[0] : 'Profile';
 
   return (
@@ -67,7 +82,7 @@ export function AppHeader() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="sticky top-0 z-50 border-b border-white/8 bg-[#0b0b12]/90 backdrop-blur-2xl"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
           {/* Logo */}
           <Link href="/dashboard" className="shrink-0">
             <Logo />
@@ -79,7 +94,8 @@ export function AppHeader() {
               <Link
                 key={l.to}
                 href={l.to}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
+                aria-current={isActive(l.to) ? 'page' : undefined}
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
                   isActive(l.to)
                     ? 'bg-[#7c5cff]/20 text-white shadow-[0_0_15px_-5px_rgba(124,92,255,0.6)]'
                     : 'text-white/65 hover:bg-white/8 hover:text-white'
@@ -106,7 +122,7 @@ export function AppHeader() {
             )}
             <Link
               href="/dashboard/upgrade"
-              className="flex items-center gap-1.5 rounded-full border border-[#e9c46a]/40 bg-[#e9c46a]/10 px-3.5 py-1.5 text-xs font-bold text-[#e9c46a] transition-all hover:bg-[#e9c46a]/20"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e9c46a]/40 bg-[#e9c46a]/10 px-3.5 py-1.5 text-xs font-bold text-[#e9c46a] transition-all hover:bg-[#e9c46a]/20"
             >
               <Sparkles size={12} />
               {plus ? 'Plus' : 'Upgrade'}
@@ -115,8 +131,11 @@ export function AppHeader() {
             {/* Profile dropdown */}
             <div className="relative hidden md:block">
               <button
+                type="button"
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
                 onClick={() => setProfileOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 transition-all hover:border-white/20 hover:bg-white/10"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 transition-all hover:border-white/20 hover:bg-white/10"
               >
                 <div className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#4aa8ff]">
                   <User size={12} className="text-white" />
@@ -183,9 +202,12 @@ export function AppHeader() {
 
             {/* Mobile menu button */}
             <button
+              type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Open menu"
-              className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition-all hover:bg-white/12 md:hidden"
+              aria-expanded={menuOpen}
+              aria-controls="app-mobile-nav"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition-all hover:bg-white/12 md:hidden"
             >
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -201,7 +223,7 @@ export function AppHeader() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="sticky top-[57px] z-40 overflow-hidden border-b border-white/8 bg-[#0b0b12]/95 backdrop-blur-2xl"
+            id="app-mobile-nav" className="fixed inset-x-0 top-[61px] z-40 max-h-[calc(100dvh-61px)] overflow-y-auto border-b border-white/8 bg-[#0b0b12]/97 backdrop-blur-2xl md:hidden"
           >
             <div className="mx-auto max-w-7xl space-y-4 px-4 py-4">
               {/* User info */}
@@ -210,7 +232,7 @@ export function AppHeader() {
                   <User size={16} className="text-white" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="max-w-[200px] truncate text-sm font-semibold text-white">{email || 'Profile'}</p>
+                  <p className="truncate text-sm font-semibold text-white">{email || 'Profile'}</p>
                   <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase ${
                     role === 'premium' || role === 'admin' ? 'text-[#e9c46a]' : 'text-[#9fd0ff]'
                   }`}>
@@ -224,12 +246,13 @@ export function AppHeader() {
 
               {/* Nav sections */}
               <div className="grid grid-cols-2 gap-2">
-                {[...navLinks, ...toolLinks.slice(0, 2)].map((l) => (
+                {[...navLinks, ...toolLinks].map((l) => (
                   <Link
                     key={l.to}
                     href={l.to}
+                    aria-current={isActive(l.to) ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center gap-2 rounded-xl p-3 text-sm font-medium transition-colors ${
+                    className={`flex min-h-[48px] items-center gap-2 rounded-xl p-3 text-sm font-medium transition-colors ${
                       isActive(l.to)
                         ? 'bg-[#7c5cff]/20 text-white'
                         : 'border border-white/8 bg-white/[0.03] text-white/70 hover:bg-white/8 hover:text-white'
